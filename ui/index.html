@@ -1,0 +1,1476 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ClawDaddy v1.0.0 — 多产品线额度管家</title>
+<style>
+:root{
+  --bg:#0b0f16; --bg2:#111722; --bg3:#1a2233; --card:#141b29; --card2:#182033;
+  --line:#26314a; --line2:#33406a;
+  --tx:#e8eef7; --tx2:#9aa9c0; --tx3:#66748e;
+  --ac:#f59e0b; --ac2:#fbbf24;
+  --ok:#34d399; --err:#f87171; --warn:#fbbf24; --blue:#60a5fa; --violet:#a78bfa; --cyan:#22d3ee;
+  --r:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font:14px/1.6 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;overflow:hidden}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:#26314a;border-radius:6px}
+::-webkit-scrollbar-track{background:transparent}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+input,select,textarea{font:inherit}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:9px;border:1px solid var(--line);background:var(--bg3);color:var(--tx);font-size:13px;transition:.15s;white-space:nowrap}
+.btn:hover{border-color:var(--line2);background:#21304e}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:linear-gradient(135deg,#f59e0b,#f97316);border-color:#f59e0b;color:#111;font-weight:600}
+.btn.primary:hover{filter:brightness(1.1)}
+.btn.big{padding:11px 18px;font-size:14px;border-radius:11px;width:100%;justify-content:center}
+.btn.danger{color:var(--err);border-color:#4b2630}
+.btn.danger:hover{background:#2b1720}
+.btn.sm{padding:4px 10px;font-size:12px;border-radius:7px}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.app{display:flex;height:100vh}
+/* ── 侧边栏 ── */
+.side{width:216px;flex-shrink:0;background:var(--bg2);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:16px 12px}
+.side-logo{display:flex;align-items:center;gap:10px;padding:2px 6px 14px;border-bottom:1px solid var(--line)}
+.logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#f59e0b,#ef4444);display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;font-size:15px;letter-spacing:.5px;flex-shrink:0}
+.side-brand b{font-size:16px;letter-spacing:.3px;display:block}
+.side-brand small{color:var(--tx3);font-size:11px;display:block;margin-top:-2px}
+nav{margin-top:12px;flex:1}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;color:var(--tx2);font-size:13.5px;cursor:pointer;margin-bottom:4px;border:1px solid transparent;transition:.15s}
+.nav-item:hover{background:var(--bg3);color:var(--tx)}
+.nav-item.active{background:linear-gradient(135deg,rgba(245,158,11,.16),rgba(249,115,22,.08));border-color:#7c4a09;color:var(--ac2)}
+.nav-ico{width:18px;text-align:center;flex-shrink:0;font-weight:700;color:var(--tx3);font-size:12px}
+.nav-item.active .nav-ico{color:var(--ac2)}
+.nav-item .cnt{margin-left:auto;font-size:11px;color:var(--tx3);background:var(--bg3);border-radius:8px;padding:0 7px}
+.side-foot{border-top:1px solid var(--line);padding-top:10px;font-size:11px;color:var(--tx3);display:flex;flex-direction:column;gap:6px}
+.side-foot .kv{display:flex;justify-content:space-between;gap:8px}
+.side-foot a{color:var(--tx3);cursor:pointer}
+.side-foot a:hover{color:var(--ac2)}
+/* ── 主区 ── */
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.topbar{display:flex;align-items:center;gap:10px;padding:14px 22px;border-bottom:1px solid var(--line);background:var(--bg2)}
+.topbar h1{font-size:17px;font-weight:700;margin-right:auto}
+.chip{font-size:12px;color:var(--tx2);border:1px solid var(--line);border-radius:999px;padding:3px 12px;cursor:pointer}
+.chip:hover{color:var(--ac2);border-color:#7c4a09}
+.chip.on{color:#111;background:linear-gradient(135deg,#f59e0b,#f97316);border-color:#f59e0b;font-weight:600}
+.chip.ok{color:var(--ok);border-color:#1e4d3d}
+.chip.err{color:var(--err);border-color:#4b2630}
+.content{flex:1;overflow-y:auto;padding:20px 22px 30px}
+/* ── 卡片与统计 ── */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.stat .k{font-size:12px;color:var(--tx3);margin-bottom:4px}
+.stat .v{font-size:24px;font-weight:700;letter-spacing:.2px}
+.stat .v small{font-size:12px;color:var(--tx3);font-weight:400}
+.stat.okv .v{color:var(--ok)}.stat.hi .v{color:var(--ac2)}.stat.warnv .v{color:var(--warn)}
+.group-head{display:flex;align-items:center;gap:10px;margin:20px 0 10px}
+.group-head h2{font-size:15px;font-weight:700}
+.group-head .sub{color:var(--tx3);font-size:12px}
+.group-head .line{flex:1;height:1px;background:var(--line)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.acard{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;display:flex;flex-direction:column;gap:8px;transition:.15s;cursor:pointer}
+.acard:hover{border-color:var(--line2);background:var(--card2)}
+.acard.disabled{opacity:.5}
+.acard-top{display:flex;align-items:center;gap:8px}
+.pbadge{font-size:11px;padding:2px 8px;border-radius:6px;background:#223052;color:var(--blue);flex-shrink:0;font-weight:600}
+.pbadge.orange{background:#3a2a12;color:var(--ac2)}
+.pbadge.green{background:#143326;color:var(--ok)}
+.pbadge.violet{background:#2b2140;color:var(--violet)}
+.pbadge.cyan{background:#123236;color:var(--cyan)}
+.acard-name{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spill{margin-left:auto;font-size:11px;padding:2px 8px;border-radius:6px;flex-shrink:0}
+.spill.ok{background:#143326;color:var(--ok)}
+.spill.err{background:#3a1a1e;color:var(--err)}
+.spill.warn{background:#3a2f12;color:var(--warn)}
+.spill.off{background:#222a3a;color:var(--tx3)}
+.acard-bal{display:flex;align-items:baseline;gap:8px}
+.acard-bal .num{font-size:22px;font-weight:700;color:var(--ac2)}
+.acard-bal .unit{font-size:12px;color:var(--tx3)}
+.acard-bal .sub{font-size:11px;color:var(--tx3);margin-left:auto;text-align:right}
+.acard-meta{display:flex;gap:10px;font-size:11px;color:var(--tx3);flex-wrap:wrap}
+.acard-acts{display:flex;gap:6px;border-top:1px solid var(--line);padding-top:8px;flex-wrap:wrap}
+.empty{border:1px dashed var(--line);border-radius:var(--r);padding:38px 20px;text-align:center;color:var(--tx3);margin-top:14px}
+.empty b{color:var(--tx);font-size:15px;display:block;margin-bottom:8px}
+.empty .row{display:flex;gap:10px;justify-content:center;margin-top:14px}
+.hint{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 16px;font-size:13px;color:var(--tx2)}
+.hint b{color:var(--tx)}
+.kbd{background:var(--bg3);border:1px solid var(--line);border-radius:5px;padding:1px 7px;font-size:12px;font-family:Consolas,monospace;color:var(--ac2)}
+/* ── 弹窗 ── */
+.mask{position:fixed;inset:0;background:rgba(4,8,16,.72);display:none;align-items:flex-start;justify-content:center;z-index:100;overflow-y:auto;padding:60px 16px}
+.mask.show{display:flex}
+.modal{background:var(--card);border:1px solid var(--line2);border-radius:14px;width:640px;max-width:96vw;padding:22px 24px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+.modal.wide{width:860px}
+.modal-head{display:flex;align-items:center;margin-bottom:16px}
+.modal-head h3{font-size:16px;font-weight:700}
+.modal-head .x{margin-left:auto;color:var(--tx3);font-size:18px;padding:2px 8px;border-radius:8px}
+.modal-head .x:hover{color:var(--err);background:var(--bg3)}
+.fld{margin-bottom:14px}
+.fld label{display:block;font-size:12px;color:var(--tx2);margin-bottom:5px}
+.fld input,.fld select,.fld textarea{width:100%;background:var(--bg3);border:1px solid var(--line);border-radius:9px;padding:9px 12px;color:var(--tx);outline:none;font-size:13px}
+.fld input:focus,.fld textarea:focus,.fld select:focus{border-color:var(--ac)}
+.fld textarea{min-height:88px;resize:vertical;font-family:Consolas,monospace}
+.fld .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fld .row3{display:grid;grid-template-columns:1fr auto;gap:10px}
+.steps{display:flex;gap:6px;margin-bottom:14px}
+.steps .st{flex:1;text-align:center;font-size:12px;color:var(--tx3);padding:6px 4px;border-radius:8px;border:1px solid var(--line)}
+.steps .st.cur{color:#111;background:linear-gradient(135deg,#f59e0b,#f97316);border-color:#f59e0b;font-weight:600}
+.steps .st.done{color:var(--ok);border-color:#1e4d3d}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.pitem{border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;font-size:13px;background:var(--bg3)}
+.pitem:hover{border-color:var(--line2)}
+.pitem.cur{border-color:var(--ac);color:var(--ac2);background:#241a08;font-weight:600}
+.pitem small{display:block;color:var(--tx3);font-size:11px;margin-top:2px}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mitem{border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer;background:var(--bg3)}
+.mitem:hover{border-color:var(--line2)}
+.mitem.cur{border-color:var(--ac);background:#241a08}
+.mitem b{font-size:13.5px;display:block}
+.mitem small{color:var(--tx3);font-size:11.5px;display:block;margin-top:3px;line-height:1.5}
+.report{background:var(--bg3);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:12.5px;max-height:300px;overflow-y:auto;line-height:1.8}
+.report .ok{color:var(--ok)}.report .err{color:var(--err)}.report .warn{color:var(--warn)}
+.blstatus{background:var(--bg3);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:13px}
+.blstatus.ok{border-color:#1e4d3d}.blstatus.err{border-color:#4b2630}.blstatus.warn{border-color:#4a3a12}
+.blstatus .stage{font-weight:700;color:var(--ac2);margin-bottom:4px}
+.prev-table{width:100%;border-collapse:collapse;font-size:12.5px}
+.prev-table th,.prev-table td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:middle}
+.prev-table th{color:var(--tx3);font-weight:600;font-size:11.5px}
+.prev-table tr:hover td{background:var(--bg3)}
+.prev-wrap{max-height:320px;overflow-y:auto;border:1px solid var(--line);border-radius:10px}
+/* ── 详情 ── */
+.kv{display:grid;grid-template-columns:110px 1fr;gap:6px 12px;font-size:13px}
+.kv .k{color:var(--tx3)}
+.kv .v{word-break:break-all}
+.task-item,.ledger-item{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
+.task-item .d,.ledger-item .d{flex:1;min-width:0}
+.task-item .d small,.ledger-item .d small{display:block;color:var(--tx3);font-size:11px}
+.badge{font-size:11px;padding:2px 8px;border-radius:6px;background:var(--bg3);color:var(--tx3)}
+.badge.ok{background:#143326;color:var(--ok)}
+.reward{color:var(--ok);font-weight:600}
+.amount.add{color:var(--ok)}.amount.sub{color:var(--err)}
+/* ── 日志 ── */
+.logs{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:6px 0;font-family:Consolas,monospace;font-size:12.5px;max-height:calc(100vh - 210px);overflow-y:auto}
+.log-row{padding:4px 14px;display:flex;gap:10px;border-bottom:1px solid #1a2233}
+.log-row .t{color:var(--tx3);flex-shrink:0}
+.log-row .tag{color:var(--blue);flex-shrink:0;min-width:52px}
+.log-row .m{overflow-wrap:anywhere;word-break:normal;white-space:pre-wrap}
+.log-row.warn .m{color:var(--warn)}
+.log-row.error .m{color:var(--err)}
+.log-row.info .m{color:var(--tx2)}
+/* ── 设置 ── */
+.set-sec{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;margin-bottom:14px}
+.set-sec h3{font-size:14px;margin-bottom:12px;color:var(--ac2)}
+.set-row{display:flex;align-items:center;gap:12px;padding:7px 0;font-size:13.5px;flex-wrap:wrap}
+.set-row .lab{width:180px;color:var(--tx2);flex-shrink:0}
+.set-row select,.set-row input[type=text],.set-row input[type=time],.set-row input[type=number]{background:var(--bg3);border:1px solid var(--line);border-radius:8px;padding:6px 10px;color:var(--tx);outline:none;width:180px}
+.set-row .hintline{color:var(--tx3);font-size:12px;flex:1;min-width:200px}
+.switch{position:relative;width:40px;height:22px;flex-shrink:0}
+.switch input{opacity:0;width:0;height:0}
+.switch .sl{position:absolute;inset:0;background:var(--bg3);border:1px solid var(--line);border-radius:999px;transition:.2s;cursor:pointer}
+.switch .sl:before{content:"";position:absolute;width:16px;height:16px;border-radius:50%;background:var(--tx3);top:2px;left:2px;transition:.2s}
+.switch input:checked + .sl{background:#3a2a12;border-color:var(--ac)}
+.switch input:checked + .sl:before{transform:translateX(18px);background:var(--ac2)}
+/* ── Toast ── */
+#toasts{position:fixed;right:18px;bottom:18px;z-index:200;display:flex;flex-direction:column;gap:8px}
+.toast{background:var(--card2);border:1px solid var(--line2);border-radius:10px;padding:10px 16px;font-size:13px;min-width:220px;max-width:420px;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:tin .2s}
+.toast.ok{border-color:#1e4d3d;color:var(--ok)}
+.toast.err{border-color:#4b2630;color:var(--err)}
+.toast.warn{border-color:#4a3a12;color:var(--warn)}
+@keyframes tin{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- 侧边栏 -->
+  <aside class="side">
+    <div class="side-logo">
+      <div class="logo"><img src="data:image/png;base64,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" alt="ClawDaddy" width="34" height="34"></div>
+      <div class="side-brand"><b>ClawDaddy</b><small>多产品线额度管家</small></div>
+    </div>
+    <nav id="nav">
+      <div class="nav-item active" data-page="home"><span class="nav-ico">01</span>总览</div>
+      <div class="nav-item" data-page="accounts"><span class="nav-ico">02</span>账号管理<span class="cnt" id="navAccCnt">0</span></div>
+      <div class="nav-item" data-page="tools"><span class="nav-ico">03</span>工具箱</div>
+      <div class="nav-item" data-page="logs"><span class="nav-ico">04</span>运行日志</div>
+      <div class="nav-item" data-page="settings"><span class="nav-ico">05</span>设置</div>
+    </nav>
+    <div class="side-foot">
+      <div class="kv"><span>版本</span><b id="sideVer">v1.0.0</b></div>
+      <div class="kv"><a id="openDataDirSide">数据目录</a><a id="sideHelp">使用说明</a></div>
+    </div>
+  </aside>
+
+  <!-- 主区 -->
+  <div class="main">
+    <div class="topbar">
+      <h1 id="pageTitle">总览</h1>
+      <span class="chip" id="schedChip">自动签到</span>
+      <button class="btn" id="btnImport">本机导入</button>
+      <button class="btn" id="btnRefreshAll">全部刷新</button>
+      <button class="btn primary" id="btnCheckinAll">全部签到</button>
+      <button class="btn primary" id="btnAdd">添加账号</button>
+    </div>
+    <div class="content">
+      <div id="page-home"></div>
+      <div id="page-accounts" style="display:none"></div>
+      <div id="page-tools" style="display:none"></div>
+      <div id="page-logs" style="display:none"></div>
+      <div id="page-settings" style="display:none"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 添加账号 -->
+<div class="mask" id="mAdd">
+  <div class="modal wide">
+    <div class="modal-head"><h3>添加账号</h3><button class="x" data-close="mAdd">×</button></div>
+    <div class="steps"><div class="st cur" id="stA">1 选择产品线</div><div class="st" id="stB">2 选择方式</div><div class="st" id="stC">3 登录 / 导入</div></div>
+    <div id="addBody"></div>
+  </div>
+</div>
+
+<!-- 本机导入向导 -->
+<div class="mask" id="mImport">
+  <div class="modal wide">
+    <div class="modal-head"><h3>本机导入</h3><button class="x" data-close="mImport">×</button></div>
+    <div id="importBody"></div>
+  </div>
+</div>
+
+<!-- 账号详情 -->
+<div class="mask" id="mDetail">
+  <div class="modal wide">
+    <div class="modal-head"><h3 id="dTitle">账号详情</h3><button class="x" data-close="mDetail">×</button></div>
+    <div id="detailBody"></div>
+  </div>
+</div>
+
+<!-- 数据备份 -->
+<div class="mask" id="mBackup">
+  <div class="modal">
+    <div class="modal-head"><h3>数据备份 / 恢复</h3><button class="x" data-close="mBackup">×</button></div>
+    <div id="backupBody"></div>
+  </div>
+</div>
+
+<!-- 确认 -->
+<div class="mask" id="mConfirm">
+  <div class="modal" style="width:420px">
+    <div class="modal-head"><h3 id="cfTitle">确认</h3><button class="x" data-close="mConfirm">×</button></div>
+    <div id="cfBody" style="font-size:13.5px;color:var(--tx2);margin-bottom:16px"></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button class="btn" data-close="mConfirm">取消</button>
+      <button class="btn primary" id="cfOk">确认</button>
+    </div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script>
+/* ══════════ 桥接层 ══════════
+   关键修复：go-webview2 的 Bind 在 JS 侧永远返回 Promise。
+   - bindAsync 注册的 Go 方法：rpc()（包 {req,payload}，经 async:<name> 事件回包）
+   - 其余同步方法：sync()（直接传参，await Promise 结果）
+   旧版把 Promise 当值用，导致总览空白 / vundefined / 选目录拿不到路径 —— 全部根因在此。 */
+let _reqSeq = 1;
+const _pending = {};
+window.__emit = (event, payload) => {
+  if (event.startsWith("async:")) {
+    const name = event.slice(6);
+    const p = _pending[name + ":" + payload.req];
+    if (p) { delete _pending[name + ":" + payload.req]; payload.ok ? p.resolve(payload.data) : p.reject(payload.error); }
+    return;
+  }
+  bus.emit(event, payload);
+};
+/* bindAsync 桥方法清单（Go main.go registerBridge） */
+const ASYNC_RPC = new Set([
+  "checkin","checkin_all","refresh_balance","claim_task","get_ledgers","open_web",
+  "scan_local_all","scan_local_dir","scan_local_file","import_candidates",
+  "add_token_account","add_doubao","add_cookie_account","wb_switch","wb_activities","wb_claim",
+  "qoder_login_start","wb_login_start",
+  "login_start","browser_login_start","invite_status","invite_bind","sms_send","sms_login",
+  "export_accounts","import_accounts","save_settings"
+]);
+function rpc(name, payload) {
+  return new Promise((resolve, reject) => {
+    if (!ASYNC_RPC.has(name)) { reject(new Error("非异步桥方法：" + name)); return; }
+    const req = String(_reqSeq++);
+    _pending[name + ":" + req] = { resolve, reject };
+    window[name](JSON.stringify({ req, payload })).catch(reject);
+  });
+}
+function sync(name, ...args) {
+  return Promise.resolve(window[name](...args));
+}
+const bus = { m:{}, on(e,f){ (this.m[e]=this.m[e]||[]).push(f); }, emit(e,p){ (this.m[e]||[]).forEach(f=>{ try{f(p)}catch(err){console.error(err)} }); } };
+
+/* ══════════ 状态与工具 ══════════ */
+const state = {
+  accounts: [], settings: {}, nextRun: "", env: { version: "1.0.0" },
+  logs: [], logSeq: 0, page: "home", filter: "all",
+  bl: null, // {stage,message,name,mode}
+  addPv: "", addWay: "",
+  importMode: "", importPrev: null, importChecked: new Set(),
+  detailId: "",
+};
+function $(s){ return document.querySelector(s); }
+function $$(s){ return [...document.querySelectorAll(s)]; }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function fmtN(n){ if(n==null||isNaN(n)) return "0"; const f=Math.abs(n)>=1000?Math.round(n).toLocaleString("en-US"):Math.round(n*100)/100; return String(f); }
+function fmtT(iso){ if(!iso) return "—"; try{ const d=new Date(iso); if(isNaN(d)) return String(iso); return String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); }catch(e){ return String(iso); } }
+function toast(msg, cls){
+  const t = document.createElement("div");
+  t.className = "toast " + (cls||"");
+  t.textContent = msg;
+  $("#toasts").appendChild(t);
+  setTimeout(()=>{ t.style.opacity="0"; t.style.transition="opacity .3s"; setTimeout(()=>t.remove(), 320); }, 4200);
+}
+function openModal(id){ $("#"+id).classList.add("show"); }
+function closeModal(id){ $("#"+id).classList.remove("show"); }
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => closeModal(b.dataset.close));
+window.onclick = (e) => { if (e.target.classList.contains("mask")) e.target.classList.remove("show"); };
+
+/* ══════════ 产品线元数据（与 store.ProviderGroups 对齐） ══════════ */
+const GROUPS = [
+  {key:"autoclaw", label:"AutoClaw", members:["autoclaw"], badge:"orange"},
+  {key:"workbuddy", label:"WorkBuddy", members:["workbuddy","workbuddy-intl"], badge:"green"},
+  {key:"minimax", label:"MiniMax", members:["minimax"], badge:"red"},
+  {key:"trae", label:"Trae", members:["trae"], badge:"violet"},
+  {key:"doubao", label:"豆包", members:["doubao"], badge:"cyan"},
+  {key:"qoder", label:"Qoder", members:["qoder","qoder-cn"], badge:"blue"},
+  {key:"mirasim", label:"Mirasim", members:["mirasim"], badge:"violet"},
+  {key:"catpaw", label:"妙手 CatPaw", members:["catpaw"], badge:"green"},
+  {key:"loomy", label:"讯飞 Loomy", members:["loomy"], badge:"blue"},
+  {key:"modelscope", label:"ModelScope", members:["modelscope"], badge:"cyan"},
+  {key:"longcat", label:"LongCat", members:["longcat"], badge:"green"},
+  {key:"other", label:"其他平台", members:["xiaomi-mimo","river","tokenharbor"], badge:"violet"},
+];
+const PLABEL = {
+  "":"AutoClaw", autoclaw:"AutoClaw", workbuddy:"WorkBuddy", "workbuddy-intl":"WorkBuddy 国际版",
+  minimax:"MiniMax", trae:"Trae", doubao:"豆包", qoder:"Qoder 国际版", "qoder-cn":"Qoder 国内版",
+  mirasim:"Mirasim", catpaw:"妙手 CatPaw", tokenharbor:"Token Harbor",
+  "xiaomi-mimo":"小米 MiMo", river:"River AI", modelscope:"ModelScope 魔搭", longcat:"LongCat", loomy:"讯飞 Loomy",
+};
+const HAS_CHECKIN = new Set(["autoclaw","workbuddy","workbuddy-intl","minimax","trae","doubao","qoder","qoder-cn"]);
+/* 支持一键重新登录的产品线（WorkBuddy 官方授权页 / AutoClaw 内嵌窗口 / Qoder 设备码） */
+const RELOGIN_SUPPORTED = new Set(["workbuddy","workbuddy-intl","autoclaw","qoder","qoder-cn"]);
+/* 各产品线额度单位（与 Go 端写入的 balance.unit 互补； currencies 不能相加） */
+const UNIT_BY_PROVIDER = {
+  autoclaw:"积分", workbuddy:"Credits", "workbuddy-intl":"Credits", minimax:"积分",
+  trae:"积分", doubao:"额度", qoder:"Credits", "qoder-cn":"Credits",
+};
+function groupOf(provider){ const g = GROUPS.find(g=>g.members.includes(provider||"autoclaw")); return g || GROUPS[GROUPS.length-1]; }
+function pLabel(p){ return PLABEL[p||"autoclaw"] || p; }
+function isAutoClaw(a){ return (a.provider||"autoclaw")==="autoclaw"; }
+function accBalNum(a){
+  const b = a.balance; if(!b) return null;
+  if (isAutoClaw(a)) return b.total||0;
+  return b.remaining!=null ? b.remaining : null;
+}
+function accBalUnit(a){
+  const b = a.balance||{};
+  if (isAutoClaw(a)) return "积分";
+  return b.unit || UNIT_BY_PROVIDER[a.provider||"autoclaw"] || "额度";
+}
+function accBalSub(a){
+  const b = a.balance||{};
+  if (isAutoClaw(a)) {
+    const seg = [];
+    if (b.long_term) seg.push("长期 "+fmtN(b.long_term));
+    if (b.campaign) seg.push("活动 "+fmtN(b.campaign));
+    if (b.expiring) seg.push("快过期 "+fmtN(b.expiring));
+    return seg.join(" · ");
+  }
+  const seg = [];
+  if (b.plan) seg.push(b.plan);
+  if (b.used) seg.push("已用 "+fmtN(b.used));
+  return seg.join(" · ");
+}
+/* 需重新登录/有效状态派生（BUG-C/I 修复：与 Go AccountEffectiveState 同口径，
+   优先用后端 ui_state，旧数据/降级时本地推导）。
+   任何 expiresAt < now 或 last_result 为失效类的账号一律进「需重新登录」，不管 enabled。 */
+function uiStateOf(a){
+  if (a.ui_state) return a.ui_state;
+  const st = a.last_result && a.last_result.status;
+  if (st==="needs_relogin"||st==="verify_failed") return "needs_relogin";
+  if (st==="token_expired"||st==="expired") return "expired";
+  if (st==="network_error") return "network_error";
+  if (st==="rate_limited") return "rate_limited";
+  if (a.expires_at) { try { const t=new Date(a.expires_at); if (!isNaN(t)&&t.getTime()<Date.now()) return "expired"; } catch(e){} }
+  if (a.enabled===false) return "disabled";
+  return "valid";
+}
+function reloginNeeded(a){ const s = uiStateOf(a); return s==="needs_relogin"||s==="expired"; }
+/* 重新登录：按产品线分发到对应登录入口（规范 §4.3：打开具体授权入口，不是官网首页） */
+async function reloginAccount(label, provider, btn){
+  if (btn) btn.disabled = true;
+  try {
+    if (provider==="workbuddy" || provider==="workbuddy-intl") {
+      await rpc("wb_login_start", { provider });
+      toast("已打开 " + label + " 官方授权页，请在浏览器完成登录（成功后自动入库）", "ok");
+    } else if (provider==="autoclaw") {
+      await rpc("login_start", { provider: "autoclaw" });
+      toast("登录窗口已打开，请在窗口内完成登录", "ok");
+    } else if (provider==="qoder" || provider==="qoder-cn") {
+      await rpc("qoder_login_start", { region: provider });
+      toast("已打开 Qoder 授权页", "ok");
+    } else {
+      toast(label + " 暂不支持一键重新登录，请用「添加账号」重新导入", "warn");
+    }
+  } catch(e){ toast(String(e), "err"); }
+  if (btn) btn.disabled = false;
+}
+function accStatus(a){
+  const s = uiStateOf(a);
+  if (s==="needs_relogin") return {cls:"err", txt:"需重新登录"};
+  if (s==="expired") return {cls:"err", txt:"凭据过期"};
+  if (s==="network_error") return {cls:"warn", txt:"网络异常"};
+  if (s==="rate_limited") return {cls:"warn", txt:"限频中"};
+  if (s==="disabled") return {cls:"off", txt:"已停用"};
+  const st = a.last_result && a.last_result.status;
+  if (st==="failed") return {cls:"warn", txt:"上次操作失败"};
+  if (a.expires_at) {
+    try {
+      const t = new Date(a.expires_at);
+      if (!isNaN(t) && t.getTime() - Date.now() < 7*86400e3) return {cls:"warn", txt:"即将过期"};
+    } catch(e){}
+  }
+  return {cls:"ok", txt:"正常"};
+}
+
+/* ══════════ 数据加载 ══════════ */
+async function refreshAccounts(){
+  try { state.accounts = (await sync("list_accounts")) || []; } catch(e){ state.accounts = []; }
+  renderAll();
+}
+async function refreshSettings(){
+  try {
+    const r = await sync("get_settings");
+    state.settings = (r && r.settings) || {};
+    state.nextRun = (r && r.nextRun) || "";
+  } catch(e){}
+  renderSched();
+  if (state.page==="settings") renderSettings();
+}
+async function pullLogs(){
+  try {
+    const rows = await sync("get_logs", state.logSeq);
+    if (rows && rows.length) {
+      state.logs.push(...rows);
+      state.logSeq = rows[rows.length-1].seq || state.logSeq;
+      if (state.logs.length>600) state.logs = state.logs.slice(-600);
+      if (state.page==="logs") requestRenderLogs();
+    }
+  } catch(e){}
+}
+bus.on("accounts", (list) => { if (Array.isArray(list)) { state.accounts = list; renderAll(); } else refreshAccounts(); });
+bus.on("log", (l) => { state.logs.push(l); state.logSeq = Math.max(state.logSeq, l.seq||0); if (state.logs.length>600) state.logs=state.logs.slice(-600); if (state.page==="logs") requestRenderLogs(); });
+bus.on("settings", () => refreshSettings());
+bus.on("tick", () => refreshAccounts());
+
+/* ══════════ 页面切换 ══════════ */
+const PAGE_TITLES = { home:"总览", accounts:"账号管理", tools:"工具箱", logs:"运行日志", settings:"设置" };
+function switchPage(p) {
+  state.page = p;
+  document.querySelectorAll(".nav-item").forEach(x=>x.classList.toggle("active", x.dataset.page===p));
+  ["home","accounts","tools","logs","settings"].forEach(k => $("#page-"+k).style.display = k===p ? "" : "none");
+  $("#pageTitle").textContent = PAGE_TITLES[p] || p;
+  if (p==="logs") pullLogs();
+  if (p==="tools") renderTools();
+  if (p==="settings") renderSettings();
+  renderAll();
+}
+$("#nav").addEventListener("click", (e) => { const it = e.target.closest(".nav-item"); if (it) switchPage(it.dataset.page); });
+$("#schedChip").onclick = () => switchPage("settings");
+
+function renderAll(){
+  $("#navAccCnt").textContent = String(state.accounts.length);
+  if (state.page==="home") renderHome();
+  if (state.page==="accounts") renderAccountsPage();
+  if (state.page==="logs") renderLogs();
+  if (state.page==="tools") renderTools();
+  renderSched();
+}
+function renderSched(){
+  const cfg = state.settings||{};
+  const chip = $("#schedChip");
+  if (cfg.auto_checkin) chip.textContent = "自动签到已开 · 下一轮 " + (state.nextRun||"排期中");
+  else chip.textContent = "自动签到已关";
+  chip.className = "chip " + (cfg.auto_checkin ? "ok" : "");
+}
+
+/* ══════════ 总览 ══════════ */
+function statCards() {
+  const total = state.accounts.length;
+  // BUG-L 口径：可用 = 启用且有效（过期/需重登/异常的启用账号不算可用）
+  const usable = state.accounts.filter(a=>a.enabled && uiStateOf(a)==="valid").length;
+  const today = state.accounts.filter(a=>a.claimed_today).length;
+  const isToday = (iso)=>{ try { return new Date(iso).toDateString()===new Date().toDateString(); } catch(e){ return false; } };
+  const failToday = state.accounts.filter(a=>a.last_result && isToday(a.last_result.at) && ["failed","token_expired"].includes(a.last_result.status)).length;
+  const relogin = state.accounts.filter(a=>reloginNeeded(a)).length;
+  // BUG-C/BUG-L 口径：异常 = 失效/需重登/网络/限频（不再只看 verify_failed）
+  const bad = state.accounts.filter(a=>["needs_relogin","expired","network_error","rate_limited"].includes(uiStateOf(a))).length;
+  let clawTotal = 0, clawExp = 0;
+  state.accounts.forEach(a=>{ const b=a.balance||{}; if (isAutoClaw(a)) { clawTotal += b.total||0; clawExp += b.expiring||0; } });
+  return `<div class="stats">
+    <div class="stat"><div class="k">账号总数（可用 / 全部）</div><div class="v">${usable}<small> / ${total}</small></div></div>
+    <div class="stat okv"><div class="k">今日已领取</div><div class="v">${today}<small> 个账号${failToday||relogin?` · 失败 ${failToday} · 需重登 ${relogin}`:""}</small></div></div>
+    <div class="stat hi"><div class="k">AutoClaw 积分合计</div><div class="v">${fmtN(clawTotal)}${clawExp?`<small> · 快过期 ${fmtN(clawExp)}</small>`:""}</div></div>
+    <div class="stat ${bad?"warnv":""}"><div class="k">异常 / 未验证账号</div><div class="v">${bad}</div></div>
+  </div>`;
+}
+function acardHTML(a, compact){
+  const st = accStatus(a);
+  const bal = accBalNum(a);
+  const g = groupOf(a.provider);
+  const hasBal = bal!=null;
+  const acts = [
+    `<button class="btn sm" onclick="event.stopPropagation();refreshBal('${a.id}',this)">刷新额度</button>`,
+  ];
+  if (HAS_CHECKIN.has(a.provider||"autoclaw") && a.enabled) acts.push(`<button class="btn sm" onclick="event.stopPropagation();checkinOne('${a.id}',this)">签到领取</button>`);
+  if (RELOGIN_SUPPORTED.has(a.provider||"autoclaw") && reloginNeeded(a)) acts.push(`<button class="btn sm primary" onclick="event.stopPropagation();reloginAccount('${esc(pLabel(a.provider))}','${a.provider||"autoclaw"}',this)">重新登录</button>`);
+  if (!a.active) acts.push(`<button class="btn sm" onclick="event.stopPropagation();setActive('${a.id}',this)">设为活动</button>`);
+  else acts.push(`<span class="badge ok" style="align-self:center">活动账号</span>`);
+  acts.push(`<button class="btn sm" onclick="event.stopPropagation();openDetail('${a.id}')">详情</button>`);
+  return `<div class="acard ${a.enabled?"":"disabled"}" onclick="openDetail('${a.id}')">
+    <div class="acard-top">
+      <span class="pbadge ${g.badge}">${esc(pLabel(a.provider))}</span>
+      <span class="acard-name" title="${esc(a.name)}">${esc(a.name)}</span>
+      <span class="spill ${st.cls}">${st.txt}</span>
+    </div>
+    <div class="acard-bal">
+      ${hasBal?`<span class="num">${fmtN(bal)}</span><span class="unit">${esc(accBalUnit(a))}</span>`:`<span class="num" style="color:var(--tx3);font-size:16px">额度未知</span><span class="unit">点「刷新额度」获取</span>`}
+      <span class="sub">${esc(accBalSub(a))||"&nbsp;"}</span>
+    </div>
+    <div class="acard-meta">
+      ${a.host?`<span title="API 地址">${esc(a.host)}</span>`:""}
+      ${a.phone?`<span>${esc(a.phone)}</span>`:""}
+      ${a.region?`<span>${a.region==="cn"?"国内":"国际"}</span>`:""}
+      ${a.expires_at?`<span title="凭据到期">到期 ${fmtT(a.expires_at)}</span>`:""}
+      <span>刷新 ${fmtT(a.balance_fetched_at)}</span>
+      ${a.claimed_today?`<span style="color:var(--ok)">今日已领</span>`:""}
+    </div>
+    ${compact?"":`<div class="acard-acts">${acts.join("")}</div>`}
+  </div>`;
+}
+function renderHome() {
+  const box = $("#page-home");
+  const accs = state.accounts;
+  if (!accs.length) {
+    box.innerHTML = statCards() + `<div class="empty">
+      <b>还没有任何账号</b>
+      添加 AutoClaw / WorkBuddy / MiniMax 等 16 条产品线的账号，或从本机已登录的客户端一键导入。<br>
+      支持内嵌登录窗口自动捕获 token、本机凭据扫描（含 data-location.json 重定向目录）。
+      <div class="row">
+        <button class="btn primary" onclick="openAdd()">添加账号</button>
+        <button class="btn" onclick="openImport()">本机导入</button>
+        <button class="btn" onclick="switchPage('tools')">查看工具箱</button>
+      </div>
+    </div>`;
+    return;
+  }
+  const groups = GROUPS.filter(g=>accs.some(a=>g.members.includes(a.provider||"autoclaw")));
+  let html = statCards();
+  html += `<div class="hint">点入下方产品线卡片可查看该工具已加入的账号与各自额度；每张账号卡片都可以单独刷新额度、签到领取、设为活动账号。</div>`;
+  groups.forEach(g=>{
+    const list = accs.filter(a=>g.members.includes(a.provider||"autoclaw"));
+    // BUG-D 口径：各产品线货币单位不同（积分/Credits/额度），只聚合已知读数、注明未获取数；
+    // 没有任何已知读数时不显示「合计 0」。
+    let sum = 0, known = 0, unknown = 0, unit = "";
+    list.forEach(a=>{
+      const v = accBalNum(a);
+      if (v!=null && (isAutoClaw(a) || a.balance)) { sum += v; known++; if (!unit) unit = accBalUnit(a); }
+      else unknown++;
+    });
+    let balTxt;
+    if (known>0) balTxt = `合计 ${fmtN(sum)} ${esc(unit)}` + (unknown>0?`<span style="color:var(--tx3)">（${unknown} 个未获取）</span>`:"");
+    else balTxt = `<span style="color:var(--tx3)">额度读数未获取（点卡片上的「刷新额度」）</span>`;
+    html += `<div class="group-head"><h2>${esc(g.label)}</h2><span class="sub">${list.length} 个账号 · ${balTxt}</span><span class="line"></span><button class="btn sm" onclick="gotoGroup('${g.key}')">管理</button></div>
+    <div class="cards">${list.map(a=>acardHTML(a,true)).join("")}</div>`;
+  });
+  html += `<div class="group-head"><h2>最近动态</h2><span class="line"></span><button class="btn sm" onclick="switchPage('logs')">全部日志</button></div>
+  <div class="logs" style="max-height:220px">${state.logs.slice(-12).reverse().map(logRowHTML).join("") || '<div style="padding:10px;color:var(--tx3)">暂无日志</div>'}</div>`;
+  box.innerHTML = html;
+}
+function gotoGroup(key){ state.filter = key; switchPage("accounts"); }
+
+/* ══════════ 账号管理 ══════════ */
+function renderAccountsPage() {
+  const box = $("#page-accounts");
+  const usedGroups = GROUPS.filter(g=>state.accounts.some(a=>g.members.includes(a.provider||"autoclaw")));
+  // BUG-C 口径：过期/需重登/失效类一律进分组（不管 enabled），与后端 ui_state 同口径
+  const inRelogin = a=>reloginNeeded(a);
+  const reloginCount = state.accounts.filter(inRelogin).length;
+  const chips = [`<span class="chip ${state.filter==="all"?"on":""}" onclick="setFilter('all')">全部 (${state.accounts.length})</span>`]
+    .concat(reloginCount>0?[`<span class="chip ${state.filter==="relogin"?"on":""}" style="${state.filter==="relogin"?"":"color:var(--warn)"}" onclick="setFilter('relogin')">需重新登录 (${reloginCount})</span>`]:[])
+    .concat(usedGroups.map(g=>`<span class="chip ${state.filter===g.key?"on":""}" onclick="setFilter('${g.key}')">${esc(g.label)} (${state.accounts.filter(a=>g.members.includes(a.provider||"autoclaw")).length})</span>`));
+  let list = state.accounts;
+  if (state.filter==="relogin") {
+    list = state.accounts.filter(inRelogin);
+  } else if (state.filter!=="all") {
+    const g = GROUPS.find(x=>x.key===state.filter);
+    list = g ? state.accounts.filter(a=>g.members.includes(a.provider||"autoclaw")) : [];
+  }
+  let html = `<div class="tabs">${chips.join("")}</div>`;
+  if (!list.length) {
+    html += `<div class="empty"><b>该产品线还没有账号</b>点右上角"添加账号"，或用"本机导入"从已登录的客户端读取。<div class="row"><button class="btn primary" onclick="openAdd()">添加账号</button><button class="btn" onclick="openImport()">本机导入</button></div></div>`;
+  } else {
+    html += `<div class="cards">${list.map(a=>acardHTML(a,false)).join("")}</div>`;
+    html += `<div style="display:flex;gap:10px;margin-top:16px;justify-content:flex-end">
+      <button class="btn" onclick="refreshGroup()">刷新本组额度</button>
+      <button class="btn primary" onclick="checkinGroup()">签到本组</button>
+    </div>`;
+  }
+  box.innerHTML = html;
+}
+function setFilter(k){ state.filter = k; renderAccountsPage(); }
+function refreshGroup(){
+  const g = GROUPS.find(x=>x.key===state.filter);
+  const list = state.filter==="all" ? state.accounts : (g?state.accounts.filter(a=>g.members.includes(a.provider||"autoclaw")):[]);
+  list.forEach(a=>refreshBal(a.id, null, true));
+  toast("已提交 "+list.length+" 个账号的刷新任务", "ok");
+}
+function checkinGroup(){
+  const g = GROUPS.find(x=>x.key===state.filter);
+  const list = (state.filter==="all" ? state.accounts : (g?state.accounts.filter(a=>g.members.includes(a.provider||"autoclaw")):[])).filter(a=>a.enabled && HAS_CHECKIN.has(a.provider||"autoclaw"));
+  list.forEach(a=>checkinOne(a.id, null, true));
+  toast("已提交 "+list.length+" 个账号的签到任务", "ok");
+}
+
+/* ══════════ 账号操作 ══════════ */
+async function refreshBal(id, btn, quiet){
+  if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spin"></span>'; }
+  try {
+    await rpc("refresh_balance", { id });
+    if (!quiet) toast("额度已刷新", "ok");
+  } catch(e){ if (!quiet) toast(String(e), "err"); }
+  await refreshAccounts();
+  if ($("#mDetail").classList.contains("show") && state.detailId) openDetail(state.detailId);
+  if (btn) { btn.disabled = false; btn.textContent = "刷新额度"; }
+}
+async function checkinOne(id, btn, quiet){
+  if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spin"></span>'; }
+  try {
+    const r = await rpc("checkin", { id, force:false });
+    const map = {ok:"领取成功", already:"今日已领取", no_card:"暂无可领取", failed:"失败", token_expired:"令牌过期"};
+    const st = r.status||"failed";
+    toast((map[st]||st) + (r.message ? ("：" + r.message) : ""), st==="ok"||st==="already"?"ok":"warn");
+  } catch(e){ toast(String(e), "err"); }
+  await refreshAccounts();
+  if ($("#mDetail").classList.contains("show") && state.detailId) openDetail(state.detailId);
+  if (btn) { btn.disabled = false; btn.textContent = "签到领取"; }
+}
+async function setActive(id, btn){
+  try { await sync("set_active", id); toast("已设为活动账号", "ok"); } catch(e){ toast(String(e), "err"); }
+  await refreshAccounts();
+}
+async function refreshAllBalances(btn){
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span> 刷新中';
+  try { await rpc("refresh_balance", { all:true }); toast("全部账号额度刷新完成", "ok"); }
+  catch(e){ toast(String(e), "err"); }
+  await refreshAccounts();
+  btn.disabled = false; btn.textContent = "全部刷新";
+}
+async function checkinAllAccs(btn){
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span> 签到中';
+  try {
+    const r = await rpc("checkin_all", { force:false });
+    const outs = (r&&r.results)||[];
+    const ok = outs.filter(o=>o.status==="ok").length, al = outs.filter(o=>o.status==="already").length;
+    toast(`签到完成：成功 ${ok} · 已领过 ${al} · 共 ${outs.length}`, "ok");
+  } catch(e){ toast(String(e), "err"); }
+  await refreshAccounts();
+  btn.disabled = false; btn.textContent = "全部签到";
+}
+function delAccount(id){
+  const a = state.accounts.find(x=>x.id===id); if (!a) return;
+  confirmBox("删除账号", "确定删除「"+a.name+"」？该账号的凭据与额度记录会一并移除。", async ()=>{
+    await sync("delete_account", id);
+    toast("账号已删除", "ok");
+    closeModal("mDetail");
+    await refreshAccounts();
+  });
+}
+function toggleEnabled(id, cur){
+  confirmBox(cur?"停用账号":"启用账号", cur?"停用后自动签到会跳过该账号。":"启用后恢复自动签到。", async ()=>{
+    await sync("set_enabled", id, !cur);
+    await refreshAccounts();
+  });
+}
+function renameAccount(id, cur){
+  const name = prompt("新的显示名", cur||"");
+  if (name==null || !name.trim()) return;
+  sync("rename_account", id, name.trim()).then(()=>refreshAccounts());
+}
+
+/* ══════════ 账号详情 ══════════ */
+async function openDetail(id){
+  const a = state.accounts.find(x=>x.id===id); if (!a) return;
+  state.detailId = id;
+  $("#dTitle").textContent = pLabel(a.provider) + " — " + a.name;
+  const st = accStatus(a);
+  const b = a.balance||{};
+  const rows = [
+    ["产品线", pLabel(a.provider)],
+    ["显示名", esc(a.name)+(a.active?' <span class="badge ok">活动账号</span>':'')],
+    ["状态", `<span class="spill ${st.cls}">${st.txt}</span>`],
+  ];
+  if (a.uid) rows.push(["用户 ID", esc(a.uid)]);
+  if (a.phone) rows.push(["手机号", esc(a.phone)]);
+  if (a.email) rows.push(["邮箱", esc(a.email)]);
+  rows.push(["API 地址", a.host ? esc(a.host) : (isAutoClaw(a)
+    ? '<span style="color:var(--tx3)">待刷新（点「刷新额度」后自动探测）</span>'
+    : '<span style="color:var(--tx3)">未记录（本线不适用或待刷新）</span>')]);
+  const meta = a.meta||{};
+  if (meta.sourcePath) rows.push(["来源路径", `<span class="kbd">${esc(meta.sourcePath)}</span> <button class="btn sm" onclick="copyText('${esc(meta.sourcePath).replace(/'/g,"")}')">复制</button>`]);
+  if (meta.sessionType) rows.push(["会话类型", meta.sessionType==="current"?"当前登录会话":(meta.sessionType==="browser"?"浏览器登录":"历史会话")]);
+  if (a.region) rows.push(["区域", a.region==="cn"?"国内版":(a.region==="intl"?"国际版":esc(a.region))]);
+  rows.push(["Token", esc(a.token_masked||"—")]);
+  if (a.expires_at) rows.push(["凭据到期", fmtT(a.expires_at)+(reloginNeeded(a)?" <span class='badge' style='color:var(--err)'>已失效</span>":"")]);
+  rows.push(["最近签到", a.last_checkin?fmtT(a.last_checkin):"尚未签到"]);
+  rows.push(["来源", esc(a.source||"—")]);
+  rows.push(["加入时间", fmtT(a.created_at)]);
+  if (a.last_result) rows.push(["最近验证", esc(a.last_result.status)+" — "+esc(a.last_result.message||"")+"（"+fmtT(a.last_result.at)+"）"]);
+  let html = `<div class="kv">${rows.map(r=>`<div class="k">${r[0]}</div><div class="v">${r[1]}</div>`).join("")}</div>`;
+  // 余额明细
+  if (isAutoClaw(a) && (b.wallets&&b.wallets.length || b.total!=null)) {
+    html += `<div class="group-head"><h2>钱包明细</h2><span class="line"></span></div>`;
+    if (b.wallets&&b.wallets.length) {
+      html += `<div class="prev-wrap"><table class="prev-table"><tr><th>名称</th><th>类型</th><th>余量</th><th>到期</th></tr>` +
+        b.wallets.map(w=>`<tr><td>${esc(w.name||"—")}</td><td>${esc(w.type||"—")}</td><td>${fmtN(w.balance)}</td><td>${esc(w.expires_at||"—")}</td></tr>`).join("") + `</table></div>`;
+    } else {
+      html += `<div class="hint">总计 ${fmtN(b.total)} · 长期 ${fmtN(b.long_term)} · 活动 ${fmtN(b.campaign)} · 快过期 ${fmtN(b.expiring)}</div>`;
+    }
+  } else if (b.parts && b.parts.length) {
+    html += `<div class="group-head"><h2>额度构成</h2><span class="line"></span></div>
+    <div class="prev-wrap"><table class="prev-table"><tr><th>名称</th><th>总额</th><th>余量</th></tr>` +
+      b.parts.map(p=>`<tr><td>${esc(p.name||"—")}</td><td>${fmtN(p.total)}</td><td>${fmtN(p.remaining!=null?p.remaining:"—")}</td></tr>`).join("") + `</table></div>`;
+  } else if (b.remaining!=null) {
+    html += `<div class="hint">余量 ${fmtN(b.remaining)} ${esc(b.unit||"")}${b.plan?" · "+esc(b.plan):""}</div>`;
+  }
+  // AutoClaw 任务 / 流水 / 邀请码
+  if (isAutoClaw(a)) {
+    html += `<div class="group-head"><h2>AutoClaw 专属</h2><span class="line"></span></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn sm" onclick="showTasks('${a.id}')">任务列表</button>
+      <button class="btn sm" onclick="showLedgers('${a.id}')">积分流水</button>
+      <button class="btn sm" onclick="showInvite('${a.id}')">邀请码</button>
+      <button class="btn sm" onclick="showRedeem('${a.id}')">兑换码</button>
+      <button class="btn sm" onclick="openWebWithToken('${a.id}')">网页版写入登录态</button>
+    </div>
+    <div id="detailExtra" style="margin-top:12px"></div>`;
+  }
+  // 通用操作
+  const canRelogin = reloginNeeded(a) && RELOGIN_SUPPORTED.has(a.provider||"autoclaw");
+  html += `<div class="group-head"><h2>操作</h2><span class="line"></span></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button class="btn sm primary" onclick="refreshBal('${a.id}',null,true)">刷新额度</button>
+    ${canRelogin?`<button class="btn sm primary" onclick="reloginAccount('${esc(pLabel(a.provider))}','${a.provider||"autoclaw"}',this)">重新登录</button>`:""}
+    ${HAS_CHECKIN.has(a.provider||"autoclaw")&&a.enabled?`<button class="btn sm primary" onclick="checkinOne('${a.id}',null,true)">签到领取</button>`:""}
+    ${!a.active?`<button class="btn sm" onclick="setActive('${a.id}')">设为活动账号</button>`:""}
+    <button class="btn sm" onclick="renameAccount('${a.id}','${esc(a.name).replace(/'/g,"")}')">重命名</button>
+    <button class="btn sm" onclick="toggleEnabled('${a.id}',${a.enabled})">${a.enabled?"停用":"启用"}</button>
+    ${a.provider==="workbuddy"||a.provider==="workbuddy-intl"?`<button class="btn sm" onclick="wbSwitch('${a.id}')">切换客户端登录</button>`:""}
+    <button class="btn sm danger" onclick="delAccount('${a.id}')">删除</button>
+  </div>
+  ${reloginNeeded(a)&&!canRelogin?`<div class="hint" style="margin-top:8px">该产品线暂无一键重登入口：请用「添加账号」选择 ${esc(pLabel(a.provider))} 后重新导入本机凭据或粘贴新 token；也可先试「刷新额度」（成功后会自动恢复可用）。</div>`:""}`;
+  $("#detailBody").innerHTML = html;
+  openModal("mDetail");
+}
+function showRedeem(id){
+  const code = prompt("输入 AutoClaw 兑换码");
+  if (!code) return;
+  rpc("claim_task", { id, code }).then(r=>{
+    toast(r.message||"兑换成功", "ok");
+    refreshBal(id, null, true);
+  }).catch(e=>toast(String(e), "err"));
+}
+async function showTasks(id){
+  const a = state.accounts.find(x=>x.id===id); if (!a) return;
+  const el = $("#detailExtra");
+  el.innerHTML = '<div style="color:var(--tx3)">加载任务…</div>';
+  const list = a.tasks||[];
+  el.innerHTML = list.length ? list.map(t=>`<div class="task-item"><div class="d">${esc(t.description||t.code)}${t.progress?`<small>进度 ${esc(t.progress)}</small>`:""}</div>
+    <span class="reward">+${fmtN(t.reward)}</span>
+    ${t.claimed?`<span class="badge ok">已领取</span>`:t.completed?`<button class="btn sm primary" onclick="claimTask('${id}','${esc(t.code)}')">领取</button>`:`<span class="badge">${t.completed?"":"未完成"}</span>`}
+  </div>`).join("") : '<div class="hint">暂无任务（刷新额度后更新）</div>';
+}
+async function claimTask(id, code){
+  try { const r = await rpc("claim_task", { id, code }); toast(r.message||"领取成功", "ok"); }
+  catch(e){ toast(String(e), "warn"); }
+  await rpc("refresh_balance", { id }).catch(()=>{});
+  await refreshAccounts(); openDetail(id);
+}
+async function showLedgers(id){
+  const el = $("#detailExtra");
+  el.innerHTML = '<div style="color:var(--tx3)">加载流水…</div>';
+  try {
+    const page = await rpc("get_ledgers", { id, cursor: "" });
+    const rows = (page.entries||[]);
+    el.innerHTML = rows.length ? rows.map(e=>`<div class="ledger-item">
+      <div class="d">${esc(e.description||"-")}<small>${esc(fmtT(e.occurred_at))}</small></div>
+      <span class="amount ${e.amount>=0?"add":"sub"}">${e.amount>=0?"+":""}${fmtN(e.amount)}</span></div>`).join("") : '<div class="hint">暂无流水</div>';
+  } catch(e){ el.innerHTML = `<div class="hint" style="color:var(--err)">${esc(String(e))}</div>`; }
+}
+async function showInvite(id){
+  const el = $("#detailExtra");
+  el.innerHTML = '<div style="color:var(--tx3)">加载邀请码…</div>';
+  try {
+    const v = await rpc("invite_status", { id });
+    el.innerHTML = `<div class="hint">
+      我的邀请码：<span class="kbd">${esc(v.my_code||"—")}</span>
+      ${v.my_code?`<button class="btn sm" style="margin-left:8px" onclick="copyText('${esc(v.my_code||"")}')">复制</button>`:""}<br>
+      已邀请 ${fmtN(v.invited_count||0)} 人 · 累计奖励 ${fmtN(v.inviter_reward||0)}${v.reward_limit?` / 上限 ${fmtN(v.reward_limit)}`:""}
+      ${v.activity_status?`<br>活动状态：${esc(v.activity_status)}`:""}
+      <div style="margin-top:8px"><input type="text" id="invCode" placeholder="填入别人的邀请码绑定（每号仅一次）" style="width:260px;background:var(--bg3);border:1px solid var(--line);border-radius:8px;padding:6px 10px;color:var(--tx)">
+      <button class="btn sm primary" onclick="bindInvite('${id}')" ${v.can_bind?"":"disabled"}>绑定</button></div>
+    </div>`;
+  } catch(e){ el.innerHTML = `<div class="hint" style="color:var(--err)">${esc(String(e))}</div>`; }
+}
+async function bindInvite(id){
+  const code = ($("#invCode").value||"").trim();
+  if (!code) { toast("先填邀请码", "warn"); return; }
+  try { const r = await rpc("invite_bind", { id, code }); toast(r.message||"绑定成功", "ok"); showInvite(id); }
+  catch(e){ toast(String(e), "err"); }
+}
+async function wbSwitch(id){
+  try { const r = await rpc("wb_switch", { id }); toast("客户端会话已切换（"+(r.file||"")+"）", "ok"); }
+  catch(e){ toast(String(e), "err"); }
+}
+async function openWebWithToken(id){
+  try { await rpc("open_web", { id }); toast("已在浏览器打开网页版（自动写入该账号登录态）", "ok"); }
+  catch(e){ toast(String(e), "err"); }
+}
+function copyText(t){ navigator.clipboard.writeText(t||"").then(()=>toast("已复制","ok")).catch(()=>toast("复制失败","err")); }
+
+/* ══════════ 添加账号（三步向导） ══════════ */
+const ADD_PROVIDERS = [
+  {p:"autoclaw", label:"AutoClaw", sub:"智谱澳龙 CLI", ways:["window","system","local","token","sms"]},
+  {p:"workbuddy", label:"WorkBuddy", sub:"CodeBuddy 国内", ways:["plugin","local","token"]},
+  {p:"workbuddy-intl", label:"WorkBuddy 国际", sub:"CodeBuddy Intl", ways:["plugin","local","token"]},
+  {p:"minimax", label:"MiniMax", sub:"MiniMax Code", ways:["local","token"]},
+  {p:"trae", label:"Trae", sub:"字节 TRAE", ways:["local","token"]},
+  {p:"doubao", label:"豆包", sub:"Cookie 会话线", ways:["cookie"]},
+  {p:"qoder", label:"Qoder 国际", sub:"qoder.com", ways:["local","token","device"]},
+  {p:"qoder-cn", label:"Qoder 国内", sub:"qoder.cn", ways:["local","token","device"]},
+  {p:"mirasim", label:"Mirasim", sub:"auth.mirasim.ai", ways:["local","token"]},
+  {p:"catpaw", label:"妙手 CatPaw", sub:"美团 nocode", ways:["local","token"]},
+  {p:"loomy", label:"讯飞 Loomy", sub:"认证层 session", ways:["local","token"]},
+  {p:"modelscope", label:"ModelScope", sub:"魔搭社区", ways:["cookie"]},
+  {p:"longcat", label:"LongCat", sub:"美团长Cat", ways:["cookie"]},
+  {p:"xiaomi-mimo", label:"小米 MiMo", sub:"platform", ways:["cookie"]},
+  {p:"tokenharbor", label:"Token Harbor", sub:"dashboard", ways:["cookie"]},
+  {p:"river", label:"River AI", sub:"WorkOS 会话", ways:["local","token"]},
+];
+const WAY_NAMES = { window:"内嵌登录窗口", system:"系统浏览器监控", plugin:"官方授权页登录", local:"本机扫描导入", token:"Token 粘贴", cookie:"Cookie 粘贴", sms:"短信直登", device:"设备码登录" };
+function openAdd(pv, way){
+  state.addPv = pv || "autoclaw";
+  state.addWay = way || "";
+  renderAddStep1();
+  openModal("mAdd");
+}
+function setStep(n){
+  ["stA","stB","stC"].forEach((id,i)=>{
+    const el = $("#"+id);
+    el.className = "st" + (i+1===n?" cur":(i+1<n?" done":""));
+  });
+}
+function renderAddStep1(){
+  setStep(1);
+  $("#addBody").innerHTML = `<div class="hint" style="margin-bottom:12px">先选产品线，再选添加方式。16 条产品线全部支持"本机扫描导入"与额度刷新。</div>
+  <div class="pgrid">${ADD_PROVIDERS.map(x=>`<div class="pitem ${state.addPv===x.p?"cur":""}" onclick="pickPv('${x.p}')"><b>${esc(x.label)}</b><small>${esc(x.sub)}</small></div>`).join("")}</div>
+  <div style="margin-top:16px;display:flex;gap:10px;justify-content:flex-end"><button class="btn primary" onclick="renderAddStep2()">下一步</button></div>`;
+}
+function pickPv(p){ state.addPv = p; renderAddStep1(); }
+function renderAddStep2(){
+  setStep(2);
+  const item = ADD_PROVIDERS.find(x=>x.p===state.addPv) || ADD_PROVIDERS[0];
+  state.addPv = item.p;
+  const desc = {
+    window:"推荐。ClawDaddy 会打开一个独立登录窗口，你在窗口里登录 AutoClaw，登录成功后自动捕获 token 并入库，无需复制粘贴。",
+    system:"备用方案。打开系统默认浏览器进入 AutoClaw，ClawDaddy 轮询浏览器落盘文件（Chrome 运行中可能要等较久甚至失败）。",
+    local:"从本机已安装的客户端读取登录凭据（支持 data-location.json 重定向目录），也可以选目录/文件精确导入。",
+    token:"手动粘贴 access_token / refresh_token（来自客户端文件或网页 F12）。",
+    cookie:"网页登录后 F12 复制请求头 Cookie 整串粘贴。",
+    sms:"国内 +86 手机号验证码直登（不挤掉桌面客户端会话）。",
+    device:"打开浏览器完成 OAuth 设备码授权，自动轮询捕获 token。",
+    plugin:"打开该产品线的官方授权页（authUrl），完成登录后自动捕获并入库。WorkBuddy 推荐。",
+  };
+  $("#addBody").innerHTML = `<div class="hint" style="margin-bottom:12px"><b>${esc(item.label)}</b> — 选择添加方式：</div>
+  <div class="mgrid">${item.ways.map(w=>`<div class="mitem ${state.addWay===w?"cur":""}" onclick="pickWay('${w}')"><b>${WAY_NAMES[w]||w}</b><small>${desc[w]||""}</small></div>`).join("")}</div>
+  <div style="margin-top:16px;display:flex;gap:10px;justify-content:space-between">
+    <button class="btn" onclick="renderAddStep1()">上一步</button>
+    <button class="btn primary" onclick="renderAddStep3()">下一步</button>
+  </div>`;
+}
+function pickWay(w){ state.addWay = w; renderAddStep2(); }
+function renderAddStep3(){
+  setStep(3);
+  const item0 = ADD_PROVIDERS.find(x=>x.p===state.addPv) || ADD_PROVIDERS[0];
+  if (!state.addWay || !item0.ways.includes(state.addWay)) state.addWay = item0.ways[0];
+  const pv = state.addPv, way = state.addWay;
+  const el = $("#addBody");
+  el.innerHTML = `<div style="display:flex;justify-content:space-between;margin-bottom:12px"><button class="btn sm" onclick="renderAddStep2()">上一步</button><span class="badge">${esc(pLabel(pv))} · ${WAY_NAMES[way]||way}</span></div><div id="wayBody"></div>`;
+  const body = $("#wayBody");
+  if (way==="plugin") {
+    body.innerHTML = `
+      <div class="hint" style="margin-bottom:12px">WorkBuddy 官方插件授权（与桌面端同一流程）：点击按钮后打开官方授权页（${pv==="workbuddy-intl"?"www.workbuddy.ai":"www.codebuddy.cn"}），完成登录后自动轮询捕获 token 并入库（含账号信息与会话模板，可签到 / 查积分 / 一键切换客户端）。<b>登录成功 = 服务端返回 token 并入库，不是打开官网首页。</b></div>
+      <button class="btn primary big" id="btnWbPluginLogin">打开官方授权页并自动捕获</button>
+      <div class="blstatus" id="blStatus" style="display:none;margin-top:12px"></div>`;
+    $("#btnWbPluginLogin").onclick = startWbPluginLogin;
+  } else if (way==="window") {
+    body.innerHTML = `
+      <div class="hint" style="margin-bottom:12px">点击按钮后会弹出<b>独立登录窗口</b>（不是打开你的浏览器）。在窗口内完成 AutoClaw 登录，登录成功后窗口自动关闭，账号自动入库并回到账号管理页。</div>
+      <button class="btn primary big" id="btnEmbLogin">打开登录窗口并自动捕获</button>
+      <div class="blstatus" id="blStatus" style="display:none;margin-top:12px"></div>`;
+    $("#btnEmbLogin").onclick = startEmbLogin;
+  } else if (way==="system") {
+    body.innerHTML = `
+      <div class="hint" style="margin-bottom:12px">先记录浏览器现有登录态基线；然后打开系统浏览器进入 AutoClaw；登录后轮询落盘数据自动捕获。注意：Chrome 运行中 localStorage 常驻内存，可能等很久甚至超时；推荐用"内嵌登录窗口"。</div>
+      <button class="btn primary big" id="btnSysLogin">打开系统浏览器并监控</button>
+      <div class="blstatus" id="blStatus" style="display:none;margin-top:12px"></div>`;
+    $("#btnSysLogin").onclick = startSysLogin;
+  } else if (way==="local") {
+    body.innerHTML = `
+      <div class="hint" style="margin-bottom:12px">从本机已登录的客户端读取凭据。选择"扫描本机全部已知位置"，或"选择目录 / 文件"只匹配那一个位置（例如 AutoClaw 的 data-location.json 重定向目录）。</div>
+      <button class="btn primary big" onclick="closeModal('mAdd');openImport()">打开本机导入向导</button>`;
+  } else if (way==="sms") {
+    body.innerHTML = `
+      <div class="fld"><label>手机号（国内 +86，11 位）</label><input type="text" id="smsPhone" placeholder="13800138000" maxlength="13"></div>
+      <div class="fld row2"><div><label>短信验证码</label><input type="text" id="smsCode" placeholder="6 位数字" maxlength="8"></div>
+      <div style="display:flex;align-items:flex-end"><button class="btn" id="btnSmsSend" style="width:100%">获取验证码</button></div></div>
+      <button class="btn primary big" id="btnSmsLogin">登录并添加账号</button>`;
+    $("#btnSmsSend").onclick = smsSend;
+    $("#btnSmsLogin").onclick = smsLogin;
+  } else if (way==="device") {
+    const regionTxt = pv==="qoder-cn" ? "国内版（qoder.cn）" : "国际版（qoder.com）";
+    body.innerHTML = `
+      <div class="hint" style="margin-bottom:12px">Qoder ${esc(regionTxt)} 设备码登录：点击按钮后自动打开系统浏览器进入 Qoder 授权页（PKCE 设备码，5 分钟有效），登录授权后 ClawDaddy 每 2 秒自动轮询，拿到 token 后验证入库。</div>
+      <button class="btn primary big" id="btnQdStart">打开浏览器并自动捕获授权</button>
+      <div class="blstatus" id="qdStatus" style="display:none;margin-top:12px"></div>`;
+    $("#btnQdStart").onclick = startQd;
+    renderQD();
+  } else if (way==="token") {
+    const hints = {
+      autoclaw: `网页版：浏览器打开 AutoGLM 网页版并登录，按 F12 打开 Application 面板，在 Local Storage 里复制 autoglm/token 的值（refresh_token 来自 autoglm/refreshToken）。`,
+      workbuddy: "WorkBuddy / CodeBuddy 登录 token 是 Keycloak JWT；本机已装客户端时更推荐本机扫描导入。",
+      minimax: "MiniMax Code 的 access_token / refresh_token（~/.minimax auth.json 里的值）。",
+      trae: "Trae 的 Cloud-IDE-JWT（storage.json 里解出的 token），本地自证，约 14 天过期。",
+      qoder: "Qoder 的 dt-（设备码 token）或 pt-（PAT）。",
+      "qoder-cn": "Qoder 国内版的 dt-/pt- token。",
+      mirasim: "Mirasim 的 access_token / refresh_token（~/.mirasim/setting.json）。",
+      catpaw: "妙手 CatPaw 的 X-Auth-Token（抓包任意 catx.nocode.cn 请求头）。",
+      loomy: "讯飞 Loomy 的 session（14 天有效）。",
+      river: "River AI 的 WorkOS access_token（console.river.ai 请求头 Bearer）。",
+    };
+    body.innerHTML = `
+      <div class="hint" style="margin-bottom:12px">${esc(hints[pv]||"粘贴该产品线的登录 token。")}</div>
+      <div class="fld"><label>token（必填）</label><textarea id="inToken" placeholder="eyJxxx.yyy.zzz 或会话 token"></textarea></div>
+      ${["autoclaw","workbuddy","minimax","mirasim","river","qoder","qoder-cn","workbuddy-intl"].includes(pv)?`<div class="fld"><label>refresh_token（选填，支持自动续期）</label><textarea id="inRefresh" placeholder="refresh token"></textarea></div>`:""}
+      <div class="fld"><label>备注名（选填）</label><input type="text" id="inName" placeholder="留空自动取昵称"></div>
+      <button class="btn primary big" id="btnAddConfirm">验证并添加</button>`;
+    $("#btnAddConfirm").onclick = addTokenAccount;
+  } else if (way==="cookie") {
+    const cookieHints = {
+      doubao: "网页登录 doubao.com 后：按 F12 打开 Network 面板，任选一条请求复制其 Cookie 请求头整串。",
+      modelscope: "网页登录 modelscope.cn 后复制请求头 Cookie 整串（havana 会话）。",
+      longcat: "网页登录 longcat.chat 后复制请求头 Cookie 整串（美团 SSO）。",
+      "xiaomi-mimo": "网页登录 platform.xiaomimimo.com 后复制请求头 Cookie 整串。",
+      tokenharbor: "网页登录 tokenharbor.ai/dashboard 后复制请求头 Cookie 整串。",
+    };
+    body.innerHTML = `
+      <div class="hint" style="margin-bottom:12px">${esc(cookieHints[pv]||"复制网页登录后的 Cookie 整串粘贴。")}</div>
+      <div class="fld"><label>Cookie（必填）</label><textarea id="inCookie" placeholder="k=v; k2=v2; （整串）" style="min-height:100px"></textarea></div>
+      <div class="fld"><label>备注名（选填）</label><input type="text" id="inName" placeholder="留空自动命名"></div>
+      <button class="btn primary big" id="btnCookieAdd">验证 Cookie 并添加</button>`;
+    $("#btnCookieAdd").onclick = addCookieAccount;
+  }
+}
+$("#btnAdd").onclick = () => openAdd();
+
+/* ── WorkBuddy 官方授权页登录 ── */
+async function startWbPluginLogin(){
+  const pv = state.addPv==="workbuddy-intl"?"workbuddy-intl":"workbuddy";
+  renderBL({stage:"started", message:"正在打开官方授权页…", mode:"plugin"});
+  try {
+    await rpc("wb_login_start", { provider: pv });
+    toast("授权页已打开，请在浏览器完成登录", "ok");
+  } catch(e){ renderBL({stage:"error", message:String(e), mode:"plugin"}); }
+}
+
+/* ── 内嵌登录窗口 ── */
+async function startEmbLogin(){
+  renderBL({stage:"started", message:"正在打开登录窗口…", mode:"window"});
+  try {
+    await rpc("login_start", { provider: state.addPv==="autoclaw"?"autoclaw":state.addPv });
+    toast("登录窗口已打开，请在窗口内完成登录", "ok");
+  } catch(e){ renderBL({stage:"error", message:String(e), mode:"window"}); }
+}
+async function startSysLogin(){
+  renderBL({stage:"started", message:"正在打开系统浏览器…", mode:"system"});
+  try {
+    await rpc("browser_login_start", {});
+    toast("系统浏览器监控已启动", "ok");
+  } catch(e){ renderBL({stage:"error", message:String(e), mode:"system"}); }
+}
+function renderBL(bl){
+  state.bl = bl;
+  const el = $("#blStatus"); if (!el) return;
+  if (!bl || !bl.stage) { el.style.display="none"; return; }
+  el.style.display = "block";
+  const cls = {captured:"ok", timeout:"err", error:"err", canceled:"warn"}[bl.stage] || "";
+  el.className = "blstatus " + cls;
+  const stageTxt = {started:"进行中", polling:"监控中", captured:"已捕获", timeout:"超时", canceled:"已取消", error:"出错"}[bl.stage] || bl.stage;
+  el.innerHTML = `<div class="stage">${esc(stageTxt)}</div><div>${esc(bl.message||"")}</div>` +
+    (bl.name ? `<div style="color:var(--ok);margin-top:4px">账号：${esc(bl.name)}</div>` : "") +
+    (bl.stage==="started"||bl.stage==="polling" ? `<button class="btn sm" style="margin-top:8px" onclick="cancelLogin()">取消</button>` : "");
+}
+async function cancelLogin(){
+  try {
+    if (state.bl && state.bl.mode==="window") await sync("login_cancel");
+    else if (state.bl && state.bl.mode==="plugin") await sync("wb_login_cancel");
+    else await sync("browser_login_cancel");
+    await sync("qoder_login_cancel");
+  } catch(e){}
+  renderBL({stage:"canceled", message:"已取消", mode:state.bl&&state.bl.mode});
+}
+bus.on("browserlogin", (e) => {
+  renderBL({stage:e.stage||"", message:e.message||"", name:e.name||"", mode:e.mode||(state.bl&&state.bl.mode)||"system"});
+  if (e.stage==="captured") {
+    refreshAccounts();
+    toast("登录成功，已入库：" + (e.name||"新账号"), "ok");
+    setTimeout(()=>{ closeModal("mAdd"); state.filter = groupOf(state.addPv==="autoclaw"?"autoclaw":state.addPv).key; switchPage("accounts"); }, 900);
+  }
+});
+
+/* ── Qoder 设备码 ── */
+state.qd = null;
+function renderQD(){
+  const el = $("#qdStatus"); if (!el) return;
+  if (!state.qd) { el.style.display="none"; return; }
+  el.style.display = "block";
+  el.innerHTML = `<div class="stage">${esc(state.qd.message||"")}</div>`;
+}
+bus.on("qoderlogin", (e) => { state.qd = e; renderQD(); if (e.stage==="captured") { refreshAccounts(); toast("Qoder 登录成功："+(e.name||""), "ok"); closeModal("mAdd"); switchPage("accounts"); } });
+async function startQd(){
+  try { await rpc("qoder_login_start", { region: state.addPv }); } catch(e){ toast(String(e), "err"); }
+}
+
+/* ── SMS ── */
+async function smsSend(){
+  const phone = ($("#smsPhone").value||"").trim();
+  if (!/^1\d{10}$/.test(phone)) { toast("手机号格式不对（11 位国内手机号）", "warn"); return; }
+  try { await rpc("sms_send", { phone }); toast("验证码已发送", "ok"); } catch(e){ toast(String(e), "err"); }
+}
+async function smsLogin(){
+  const phone = ($("#smsPhone").value||"").trim();
+  const code = ($("#smsCode").value||"").trim();
+  if (!phone || !code) { toast("先填手机号与验证码", "warn"); return; }
+  const btn = $("#btnSmsLogin"); btn.disabled = true; btn.innerHTML = '<span class="spin"></span> 登录中';
+  try {
+    const r = await rpc("sms_login", { phone, code });
+    toast("登录成功：" + (r.name||r.account||"新账号"), "ok");
+    closeModal("mAdd"); await refreshAccounts(); switchPage("accounts");
+  } catch(e){ toast(String(e), "err"); }
+  btn.disabled = false; btn.textContent = "登录并添加账号";
+}
+
+/* ── Token / Cookie 粘贴 ── */
+async function addTokenAccount(){
+  const tok = ($("#inToken").value||"").trim();
+  if (!tok) { toast("token 不能为空", "warn"); return; }
+  const ref = ($("#inRefresh")&&$("#inRefresh").value.trim())||"";
+  const name = ($("#inName")&&$("#inName").value.trim())||"";
+  const btn = $("#btnAddConfirm"); btn.disabled = true; btn.innerHTML = '<span class="spin"></span> 验证中';
+  try {
+    await rpc("add_token_account", { provider: state.addPv, token: tok, refresh_token: ref, name });
+    toast("账号已添加", "ok");
+    closeModal("mAdd"); await refreshAccounts(); switchPage("accounts");
+  } catch(e){ toast(String(e), "err"); }
+  btn.disabled = false; btn.textContent = "验证并添加";
+}
+async function addCookieAccount(){
+  const cookie = ($("#inCookie").value||"").trim();
+  if (!cookie) { toast("Cookie 不能为空", "warn"); return; }
+  const name = ($("#inName")&&$("#inName").value.trim())||"";
+  const btn = $("#btnCookieAdd"); btn.disabled = true; btn.innerHTML = '<span class="spin"></span> 验证中';
+  try {
+    if (state.addPv==="doubao") await rpc("add_doubao", { cookie, name });
+    else await rpc("add_cookie_account", { provider: state.addPv, cookie, name });
+    toast("账号已添加", "ok");
+    closeModal("mAdd"); await refreshAccounts(); switchPage("accounts");
+  } catch(e){ toast(String(e), "err"); }
+  btn.disabled = false; btn.textContent = "验证 Cookie 并添加";
+}
+
+/* ══════════ 本机导入向导 ══════════ */
+function openImport(){
+  state.importMode = ""; state.importPrev = null; state.importChecked = new Set();
+  renderImportMode();
+  openModal("mImport");
+}
+function renderImportMode(){
+  $("#importBody").innerHTML = `
+    <div class="hint" style="margin-bottom:12px">三种方式：<b>选择目录 / 选择文件</b>只匹配你指定的那一个位置（推荐，例如 AutoClaw 重定向目录、某个浏览器 profile）；<b>全盘扫描</b>会遍历所有产品线的已知位置。</div>
+    <div class="mgrid">
+      <div class="mitem" onclick="importPickFolder()"><b>选择目录导入</b><small>弹出系统文件夹选择器，只匹配该目录所属的产品线（AutoClaw / WorkBuddy / MiniMax / Trae / Qoder / 浏览器等）</small></div>
+      <div class="mitem" onclick="importPickFile()"><b>选择文件导入</b><small>指定凭据文件（.enc / auth.json / storage.json / 会话 .info 等）</small></div>
+      <div class="mitem" onclick="importScanAll()"><b>全盘已知位置扫描</b><small>AutoClaw 桌面端 + 浏览器 + WorkBuddy + MiniMax + Trae + Qoder + webline 全部已知位置</small></div>
+      <div class="mitem" onclick="renderImportHint()"><b>导入须知</b><small>扫描只做预览，勾选后才导入；凭据已过期的候选默认不勾选，导入后为「需重新登录」且不参与自动签到；网络类失败保持可重试</small></div>
+    </div>`;
+}
+function renderImportHint(){
+  $("#importBody").innerHTML = `<div class="hint">
+    <b>导入须知</b><br>
+    1. AutoClaw 桌面端凭据是 Electron safeStorage（v10 + DPAPI）加密，ClawDaddy 只读本机用户解密，绝不写入客户端文件。<br>
+    2. 桌面端目录可能被 data-location.json 重定向到其他盘，ClawDaddy 会自动跟随。<br>
+    3. 浏览器 localStorage（LevelDB）扫描会在临时目录副本上进行，被锁文件自动跳过。<br>
+    4. 所有候选先预览、勾选后才验证入库；同一账号多来源自动去重。<br>
+    5. 性能：目录匹配模式只读白名单凭据文件，绝不全量扫描 runtime 等大目录。
+    <div style="margin-top:10px"><button class="btn" onclick="renderImportMode()">返回</button></div>
+  </div>`;
+}
+async function importPickFolder(){
+  const dir = await sync("pick_folder", "选择要导入的数据目录（如 D:\\Apps\\AutoClawData 或浏览器 profile 目录）");
+  if (!dir) return;
+  renderImportProgress("正在识别并扫描目录：" + dir);
+  try {
+    const prev = await rpc("scan_local_dir", { dir });
+    state.importMode = "dir"; state.importPrev = prev; state.importChecked = new Set((prev.items||[]).filter(x=>!x.expired).map(x=>x.id));
+    renderImportPreview();
+  } catch(e){ renderImportError(String(e)); }
+}
+async function importPickFile(){
+  const path = await sync("pick_file", "选择凭据文件", "凭据文件|*.enc;*.json;*.info;*.txt|全部文件|*.*");
+  if (!path) return;
+  renderImportProgress("正在解析文件：" + path);
+  try {
+    const prev = await rpc("scan_local_file", { path, provider: "" });
+    state.importMode = "file"; state.importPrev = prev; state.importChecked = new Set((prev.items||[]).filter(x=>!x.expired).map(x=>x.id));
+    renderImportPreview();
+  } catch(e){ renderImportError(String(e)); }
+}
+async function importScanAll(){
+  renderImportProgress("正在扫描本机全部已知位置（AutoClaw / 浏览器 / WorkBuddy / MiniMax / Trae / Qoder / 其他线）…");
+  try {
+    const prev = await rpc("scan_local_all", {});
+    state.importMode = "all"; state.importPrev = prev; state.importChecked = new Set((prev.items||[]).filter(x=>!x.expired).map(x=>x.id));
+    renderImportPreview();
+  } catch(e){ renderImportError(String(e)); }
+}
+function renderImportProgress(msg){
+  $("#importBody").innerHTML = `<div class="blstatus"><div class="stage">扫描中</div><div><span class="spin"></span> ${esc(msg)}</div></div>`;
+}
+function renderImportError(msg){
+  $("#importBody").innerHTML = `<div class="blstatus err"><div class="stage">出错</div><div>${esc(msg)}</div><div style="margin-top:10px"><button class="btn" onclick="renderImportMode()">返回</button></div></div>`;
+}
+function renderImportPreview(){
+  const p = state.importPrev;
+  const items = p.items||[];
+  $("#importBody").innerHTML = `
+    <div class="steps"><div class="st done">1 选择位置</div><div class="st cur">2 勾选候选</div><div class="st">3 导入结果</div></div>
+    <div class="hint" style="margin-bottom:10px">范围：${esc(p.scope||"全盘已知位置")} —— 识别到 <b>${items.length}</b> 个候选${p.kinds&&p.kinds.length?("（产品线："+esc(p.kinds.join("、"))+"）"):""}。已全部勾选，取消勾选即不导入。</div>
+    ${(p.notes||[]).map(n=>`<div class="hint" style="margin-bottom:8px;color:var(--warn)">${esc(n)}</div>`).join("")}
+    ${items.length?`
+    <div class="prev-wrap"><table class="prev-table">
+      <tr><th style="width:36px"><input type="checkbox" id="ckAll" ${state.importChecked.size===items.length?"checked":""} onclick="toggleAllCands(this.checked)"></th><th>产品线</th><th>账号</th><th>来源</th><th>到期 / 状态</th></tr>
+      ${items.map(it=>{
+        const stTxt = it.expired?'<span class="badge" style="color:var(--err)">已过期（默认不导，导入后为需重新登录）</span>':(it.existing?'<span class="badge">原位更新</span>':'<span class="badge ok">新增</span>');
+        const stMeta = [];
+        if (it.expires_at) stMeta.push("到期 "+fmtT(it.expires_at));
+        if (it.session_type==="history") stMeta.push("历史会话");
+        if (it.session_type==="current") stMeta.push("当前登录");
+        if (it.session_type==="browser") stMeta.push("浏览器");
+        return `<tr><td><input type="checkbox" ${state.importChecked.has(it.id)?"checked":""} onchange="toggleCand(${it.id},this.checked)"></td>
+        <td><span class="pbadge">${esc(pLabel(it.provider))}</span></td>
+        <td>${esc(it.label)}${it.existing?`<small style="color:var(--warn);display:block">已有同名账号：${esc(it.existing)}（原位更新，历史凭据不覆盖最新凭据）</small>`:""}</td>
+        <td style="color:var(--tx3);font-size:12px">${esc(it.detail)}${it.source_path?`<small style="display:block;overflow-wrap:anywhere">${esc(it.source_path)}</small>`:""}</td>
+        <td style="font-size:12px">${stMeta.length?esc(stMeta.join(" · "))+"<br>":""}${stTxt}</td></tr>`;
+      }).join("")}
+    </table></div>
+    <div style="display:flex;gap:10px;margin-top:14px;justify-content:flex-end">
+      <button class="btn" onclick="renderImportMode()">重新选位置</button>
+      <button class="btn primary" onclick="doImportSelected()">导入所选（<span id="ckCnt">${state.importChecked.size}</span>）</button>
+    </div>`:`
+    <div class="empty" style="margin-top:6px"><b>该位置没有发现可导入的登录态</b>${esc((p.notes||[]).join("；")||"试试全盘扫描，或换一个目录（例如 AutoClaw 数据目录、浏览器 profile 目录）。")}
+      ${state.importMode==="file"?`<div style="margin-top:10px;font-size:13px">或者指定产品线，把文件内容当作该线的 token 解析：
+        <select id="filePv" style="background:var(--bg3);border:1px solid var(--line);border-radius:8px;padding:6px 10px;color:var(--tx)">${ADD_PROVIDERS.map(x=>`<option value="${x.p}">${esc(x.label)}</option>`).join("")}</select>
+        <button class="btn sm primary" onclick="importFileAs()">重新解析</button></div>`:""}
+      <div class="row"><button class="btn" onclick="renderImportMode()">返回</button><button class="btn primary" onclick="importScanAll()">全盘扫描</button></div></div>`}`;}
+async function importFileAs(){
+  const pv = ($("#filePv")&&$("#filePv").value)||"autoclaw";
+  renderImportProgress("按 " + pLabel(pv) + " 重新解析文件…");
+  try {
+    const prev = await rpc("scan_local_file", { path: state.importPrev.scope, provider: pv });
+    state.importPrev = prev; state.importChecked = new Set((prev.items||[]).filter(x=>!x.expired).map(x=>x.id));
+    renderImportPreview();
+  } catch(e){ renderImportError(String(e)); }
+}
+function toggleAllCands(on){
+  const items = (state.importPrev&&state.importPrev.items)||[];
+  state.importChecked = new Set(on?items.map(x=>x.id):[]); // 全选含过期项（用户显式勾选才导过期）
+  renderImportPreview();
+}
+function toggleCand(id, on){ on?state.importChecked.add(id):state.importChecked.delete(id); const c=$("#ckCnt"); if(c) c.textContent=String(state.importChecked.size); }
+async function doImportSelected(){
+  if (!state.importChecked.size) { toast("没有勾选任何候选", "warn"); return; }
+  $("#importBody").innerHTML = `<div class="blstatus"><div class="stage">导入中</div><div><span class="spin"></span> 正在验证并写入 ${state.importChecked.size} 个候选（凭据失效的将入库为「需重新登录」并停用，不参与自动签到）…</div></div>`;
+  try {
+    const r = await rpc("import_candidates", { scan_id: state.importPrev.scan_id, ids: [...state.importChecked] });
+    state.importPrev = null;
+    renderImportReport(r);
+    await refreshAccounts();
+  } catch(e){ renderImportError(String(e)); }
+}
+function renderImportReport(r){
+  let html = "";
+  (r.sources||[]).forEach(n=> html += `<div>范围：${esc(n)}</div>`);
+  (r.notes||[]).forEach(n=> html += `<div class="warn">说明：${esc(n)}</div>`);
+  (r.details||[]).forEach(n=> html += `<div>候选：${esc(n)}</div>`);
+  (r.imported||[]).forEach(n=> html += `<div class="ok">入库：${esc(n)}</div>`);
+  (r.errors||[]).forEach(n=> html += `<div class="err">失败：${esc(n)}</div>`);
+  if (!html) html = '<div class="warn">（无结果）</div>';
+  $("#importBody").innerHTML = `
+    <div class="steps"><div class="st done">1 选择位置</div><div class="st done">2 勾选候选</div><div class="st cur">3 导入结果</div></div>
+    <div class="report">${html}</div>
+    <div style="display:flex;gap:10px;margin-top:14px;justify-content:space-between">
+      <button class="btn" onclick="renderImportMode()">继续导入</button>
+      <button class="btn primary" onclick="closeModal('mImport');switchPage('accounts')">打开账号管理</button>
+    </div>`;
+}
+$("#btnImport").onclick = () => openImport();
+
+/* ══════════ 工具箱 ══════════ */
+function renderTools() {
+  const box = $("#page-tools");
+  const claw = state.accounts.filter(isAutoClaw);
+  const wb = state.accounts.filter(a=>a.provider==="workbuddy"||a.provider==="workbuddy-intl");
+  const ck = state.accounts.filter(a=>HAS_CHECKIN.has(a.provider||"autoclaw")&&a.enabled);
+  box.innerHTML = `
+  <div class="set-sec">
+    <h3>AutoClaw 工具</h3>
+    <div class="set-row"><span class="lab">兑换码核销</span>
+      <select id="toolAcc">${claw.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join("")||"<option value=''>（无 AutoClaw 账号）</option>"}</select>
+      <input type="text" id="toolCode" placeholder="兑换码" style="width:200px">
+      <button class="btn primary sm" onclick="toolRedeem()">核销</button>
+      <span class="hintline">调用官方 /agent-assetmgr/autoglm-codes/redeem 接口，成功后自动刷新额度。</span></div>
+    <div class="set-row"><span class="lab">网页版写入登录态</span>
+      <select id="toolWebAcc">${claw.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join("")||"<option value=''>（无）</option>"}</select>
+      <button class="btn sm" onclick="toolOpenWeb()">打开网页版</button>
+      <span class="hintline">用该账号的 token 打开 autoglm 网页版（?autoglm_token= 注入），浏览器即登录该账号。</span></div>
+  </div>
+  <div class="set-sec">
+    <h3>WorkBuddy 工具</h3>
+    <div class="set-row"><span class="lab">网页活动查询/领取</span>
+      <select id="toolWbAcc">${wb.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join("")||"<option value=''>（无 WorkBuddy 账号）</option>"}</select>
+      <button class="btn sm" onclick="toolWbActs()">查询活动</button>
+      <span class="hintline">查询补偿/首月赠礼等网页活动并一键领取。</span></div>
+    <div id="toolWbOut" style="margin-top:8px"></div>
+  </div>
+  <div class="set-sec">
+    <h3>批量操作</h3>
+    <div class="set-row"><span class="lab">全部签到</span><button class="btn primary sm" onclick="checkinAllAccs(this)">执行</button><span class="hintline">对所有支持签到的 ${ck.length} 个已启用账号执行每日领取。</span></div>
+    <div class="set-row"><span class="lab">全部刷新额度</span><button class="btn sm" onclick="refreshAllBalances(document.getElementById('btnRefreshAll'))">执行</button><span class="hintline">刷新全部账号的余额/额度读数。</span></div>
+    <div class="set-row"><span class="lab">短信直登（国内 +86）</span><button class="btn sm" onclick="openAdd('autoclaw','sms')">打开</button><span class="hintline">AutoClaw 国内版手机验证码登录，不挤掉桌面客户端会话。</span></div>
+  </div>
+  <div class="set-sec">
+    <h3>数据管理</h3>
+    <div class="set-row"><span class="lab">备份 / 恢复</span><button class="btn sm" onclick="openBackup()">打开</button><span class="hintline">账号与设置加密导出到文件；重装系统/换机后导入即恢复，数据不丢。</span></div>
+    <div class="set-row"><span class="lab">数据目录</span><button class="btn sm" onclick="toolOpenData()">打开数据目录</button><span class="hintline">accounts.json / settings.json / state.json 所在目录，可整目录拷贝备份。</span></div>
+  </div>`;
+}
+async function toolRedeem(){
+  const id = $("#toolAcc").value, code = ($("#toolCode").value||"").trim();
+  if (!id || !code) { toast("先选账号并填兑换码", "warn"); return; }
+  try { const r = await rpc("claim_task", { id, code }); toast(r.message||"核销成功", "ok"); await refreshBal(id, null, true); }
+  catch(e){ toast(String(e), "err"); }
+}
+async function toolOpenWeb(){
+  const id = $("#toolWebAcc").value;
+  if (!id) { toast("先选账号", "warn"); return; }
+  await openWebWithToken(id);
+}
+async function toolWbActs(){
+  const id = $("#toolWbAcc").value;
+  if (!id) { toast("先选 WorkBuddy 账号", "warn"); return; }
+  const out = $("#toolWbOut");
+  out.innerHTML = '<div style="color:var(--tx3)">查询中…</div>';
+  try {
+    const r = await rpc("wb_activities", { id });
+    const list = r.activities||[];
+    out.innerHTML = list.length ? list.map(a=>`<div class="task-item"><div class="d">${esc(a.label||a.kind)}${a.error?`<small style="color:var(--err)">${esc(a.error)}</small>`:""}</div>
+      <span class="reward">+${fmtN(a.credit_num||0)}</span>
+      ${a.claimed?'<span class="badge ok">已领取</span>':a.claimable?`<button class="btn sm primary" onclick="toolWbClaim('${id}','${esc(a.kind||"")}')">领取</button>`:'<span class="badge">不可领</span>'}</div>`).join("") : '<div class="hint">暂无可参与的活动</div>';
+  } catch(e){ out.innerHTML = `<div class="hint" style="color:var(--err)">${esc(String(e))}</div>`; }
+}
+async function toolWbClaim(id, kind){
+  try { const r = await rpc("wb_claim", { id, kind }); toast(r.message||"领取成功", "ok"); await refreshBal(id, null, true); toolWbActs(); }
+  catch(e){ toast(String(e), "err"); }
+}
+function toolOpenData(){ sync("open_data_dir"); }
+$("#btnRefreshAll").onclick = (e) => refreshAllBalances(e.target);
+$("#btnCheckinAll").onclick = (e) => checkinAllAccs(e.target);
+
+/* ══════════ 运行日志 ══════════ */
+let logFilter = "all";
+function logRowHTML(l){
+  return `<div class="log-row ${esc(l.level)}"><span class="t">${esc(l.time)}</span><span class="tag">${esc(l.tag)}</span><span class="m">${esc(l.msg)}</span></div>`;
+}
+let _logRenderPending = false;
+function requestRenderLogs(){
+  // 节流：高频日志（自动签到轮/扫描）合并到下一帧渲染，避免每条日志全量重绘
+  if (_logRenderPending) return;
+  _logRenderPending = true;
+  requestAnimationFrame(()=>{ _logRenderPending = false; renderLogs(); });
+}
+function renderLogs(){
+  const box = $("#page-logs");
+  let list = state.logs;
+  if (logFilter!=="all") list = list.filter(l=>l.level===logFilter);
+  box.innerHTML = `
+  <div class="tabs">
+    ${["all","info","warn","error"].map(k=>`<span class="chip ${logFilter===k?"on":""}" onclick="setLogFilter('${k}')">${k==="all"?"全部":k==="info"?"信息":k==="warn"?"警告":"错误"}</span>`).join("")}
+    <span class="chip" onclick="copyLogs()">复制全部</span>
+    <span class="chip" onclick="clearLogs()">清空显示</span>
+    <span class="chip" onclick="switchPage('settings')">设置</span>
+  </div>
+  <div class="logs" id="logBox">${list.slice().reverse().map(logRowHTML).join("") || '<div style="padding:10px;color:var(--tx3)">暂无日志</div>'}</div>`;
+}
+function setLogFilter(k){ logFilter = k; renderLogs(); }
+function clearLogs(){ state.logs = []; renderLogs(); }
+function copyLogs(){ copyText(state.logs.map(l=>`${l.time} [${l.level}] ${l.tag} ${l.msg}`).join("\n")); }
+
+/* ══════════ 设置 ══════════ */
+function renderSettings(){
+  const box = $("#page-settings");
+  const c = state.settings||{};
+  box.innerHTML = `
+  <div class="set-sec">
+    <h3>自动签到</h3>
+    <div class="set-row"><span class="lab">总开关</span><label class="switch"><input type="checkbox" id="stAuto" ${c.auto_checkin?"checked":""} onchange="saveSettingsUI()"><span class="sl"></span></label><span class="hintline">关闭后所有账号不再自动领取，仍可手动签到。</span></div>
+    <div class="set-row"><span class="lab">模式</span><select id="stMode" onchange="saveSettingsUI()"><option value="daily" ${c.mode!=="interval"?"selected":""}>每天定点</option><option value="interval" ${c.mode==="interval"?"selected":""}>固定间隔</option></select></div>
+    <div class="set-row"><span class="lab">每天定点时间</span><input type="time" id="stDaily" value="${esc(c.daily_at||"00:07")}" onchange="saveSettingsUI()"><span class="hintline">UTC+8 口径；领取失败按重试次数自动补试。</span></div>
+    <div class="set-row"><span class="lab">随机延迟</span><input type="number" id="stJitter" min="0" max="59" value="${c.jitter_minutes!=null?c.jitter_minutes:20}" onchange="saveSettingsUI()"> 分钟<span class="hintline">避免整点并发请求。</span></div>
+    <div class="set-row"><span class="lab">间隔模式周期</span><input type="number" id="stInterval" min="15" value="${c.interval_min!=null?c.interval_min:120}" onchange="saveSettingsUI()"> 分钟</div>
+    <div class="set-row"><span class="lab">失败重试</span><input type="number" id="stRetry" min="0" max="5" value="${c.auto_retry!=null?c.auto_retry:2}" onchange="saveSettingsUI()"> 次</div>
+    <div class="set-row"><span class="lab">领取后刷新余额</span><label class="switch"><input type="checkbox" id="stAutoBal" ${c.auto_refresh_balance?"checked":""} onchange="saveSettingsUI()"><span class="sl"></span></label></div>
+    <div class="set-row"><span class="lab">自动领取已完成任务</span><label class="switch"><input type="checkbox" id="stAutoTask" ${c.auto_task_claim?"checked":""} onchange="saveSettingsUI()"><span class="sl"></span></label><span class="hintline">仅领取 AutoClaw 已完成任务奖励。</span></div>
+  </div>
+  <div class="set-sec">
+    <h3>网络</h3>
+    <div class="set-row"><span class="lab">AutoClaw host 覆盖</span><input type="text" id="stHost" value="${esc(c.host_override||"")}" placeholder="留空自动探测" onchange="saveSettingsUI()"><span class="hintline">高级选项；一般不需要填。</span></div>
+    <div class="set-row"><span class="lab">WorkBuddy 客户端路径</span><input type="text" id="stWbPath" value="${esc(c.wb_client_path||"")}" placeholder="自动探测，填自定义 exe 路径" style="width:340px" onchange="saveSettingsUI()"><span class="hintline">非默认安装位置时填写（如 ${String.raw`D:\Apps\WorkBuddy\WorkBuddy.exe`}）；填启动器或 ${String.raw`versions\&lt;ver&gt;\WorkBuddy-app.exe`} 均可，自动解析最新版运行时提取密钥（当前加密会话解密依赖此项）。</span></div>
+  </div>
+  <div class="set-sec">
+    <h3>数据管理</h3>
+    <div class="set-row"><span class="lab">备份 / 恢复</span><button class="btn sm" onclick="openBackup()">打开</button><span class="hintline">导出加密备份文件；重装或换机后一键恢复全部账号与设置。</span></div>
+    <div class="set-row"><span class="lab">数据目录</span><button class="btn sm" onclick="toolOpenData()">打开</button><span class="hintline">${esc(state.env.dataDir||"")}</span></div>
+  </div>
+  <div class="set-sec">
+    <h3>关于</h3>
+    <div class="set-row"><span class="lab">版本</span><b id="aboutVer">v${esc(state.env.version||"1.0.0")}${state.env.buildTag?" · "+esc(state.env.buildTag):""}</b><span class="hintline">ClawDaddy — 多产品线额度管家（AutoClaw / WorkBuddy / MiniMax / Trae / Qoder / 豆包等 16 条产品线；ZCode 已移除，由独立 zcode-switch 接管）</span></div>
+  </div>`;
+}
+async function saveSettingsUI(){
+  const patch = {
+    auto_checkin: $("#stAuto").checked,
+    mode: $("#stMode").value,
+    daily_at: $("#stDaily").value || "00:07",
+    jitter_minutes: clampInt($("#stJitter").value, 0, 59, 20),
+    interval_min: clampInt($("#stInterval").value, 15, 1440, 120),
+    auto_retry: clampInt($("#stRetry").value, 0, 5, 2),
+    auto_refresh_balance: $("#stAutoBal").checked,
+    auto_task_claim: $("#stAutoTask").checked,
+    host_override: ($("#stHost").value||"").trim(),
+    wb_client_path: ($("#stWbPath").value||"").trim(),
+  };
+  try {
+    const r = await rpc("save_settings", patch);
+    state.settings = r.settings||patch; state.nextRun = r.nextRun||"";
+    renderSched(); toast("设置已保存", "ok");
+  } catch(e){ toast(String(e), "err"); }
+}
+function clampInt(v, lo, hi, def){ const n = parseInt(v, 10); if (isNaN(n)) return def; return Math.min(hi, Math.max(lo, n)); }
+
+/* ══════════ 数据备份 / 恢复 ══════════ */
+function openBackup(){
+  $("#backupBody").innerHTML = `
+  <div class="hint" style="margin-bottom:12px">备份内容：全部账号（凭据加密随行）+ 设置。恢复时按账号去重合并，不会重复建卡。建议备份文件妥善保管密码。</div>
+  <div class="fld"><label>备份密码（加密凭据；恢复时需同一密码）</label><input type="password" id="bkPass" placeholder="至少 6 位"></div>
+  <div style="display:flex;gap:10px;margin-bottom:8px">
+    <button class="btn primary" id="bkExport" style="flex:1">导出备份文件</button>
+    <button class="btn" id="bkImport" style="flex:1">从备份文件恢复</button>
+  </div>
+  <div id="bkOut"></div>`;
+  $("#bkExport").onclick = doExport;
+  $("#bkImport").onclick = doImportFile;
+  openModal("mBackup");
+}
+async function doExport(){
+  const pass = ($("#bkPass").value||"");
+  if (pass.length < 6) { toast("密码至少 6 位", "warn"); return; }
+  const out = $("#bkOut");
+  out.innerHTML = '<div style="color:var(--tx3)">生成备份中…</div>';
+  try {
+    const r = await rpc("export_accounts", { passphrase: pass });
+    const dir = await sync("pick_folder", "选择备份文件保存目录");
+    if (!dir) { out.innerHTML = '<div class="hint">已取消</div>'; return; }
+    const name = "ClawDaddy-备份-" + new Date().toISOString().slice(0,10).replace(/-/g,"") + ".clawdaddy.json";
+    const w = await sync("save_text_file", dir, name, r.text);
+    out.innerHTML = `<div class="report"><div class="ok">备份完成：${esc(w.path)}</div><div>下次安装后，用"从备份文件恢复"+同一密码即可原样恢复全部账号。</div></div>`;
+  } catch(e){ out.innerHTML = `<div class="report"><div class="err">${esc(String(e))}</div></div>`; }
+}
+async function doImportFile(){
+  const pass = ($("#bkPass").value||"");
+  const out = $("#bkOut");
+  const path = await sync("pick_file", "选择备份文件", "ClawDaddy 备份|*.clawdaddy.json;*.json|全部文件|*.*");
+  if (!path) return;
+  const text = await sync("read_text_file", path);
+  if (!text) { out.innerHTML = '<div class="report"><div class="err">文件读取失败或超过 4MB</div></div>'; return; }
+  try {
+    const r = await rpc("import_accounts", { payload: text, passphrase: pass });
+    out.innerHTML = `<div class="report"><div class="ok">恢复完成：导入 ${r.imported} 个账号（${(r.names||[]).join("、")}）</div></div>`;
+    await refreshAccounts();
+  } catch(e){ out.innerHTML = `<div class="report"><div class="err">${esc(String(e))}</div></div>`; }
+}
+
+/* ══════════ 确认框 ══════════ */
+let cfCallback = null;
+function confirmBox(title, body, onOk){
+  $("#cfTitle").textContent = title;
+  $("#cfBody").textContent = body;
+  cfCallback = onOk;
+  openModal("mConfirm");
+}
+$("#cfOk").onclick = () => { closeModal("mConfirm"); if (cfCallback) cfCallback(); };
+
+/* ══════════ 其他入口 ══════════ */
+function toolOpenDataSide(){ sync("open_data_dir"); }
+$("#openDataDirSide").onclick = toolOpenData;
+$("#sideHelp").onclick = () => {
+  confirmBox("使用说明", "1) 添加账号：内嵌登录窗口（推荐）或本机导入；2) 账号管理：每张卡片可刷新额度 / 签到 / 切换活动账号；3) 数据备份：设置页导出加密备份，重装后一键恢复。", ()=>{});
+};
+$("#openDataDirSide").textContent = "数据目录";
+
+/* ══════════ 启动 ══════════ */
+(async function init(){
+  try { state.env = (await sync("ui_env")) || {}; } catch(e){ state.env = {}; }
+  const ver = state.env.version || "1.0.0";
+  const tag = state.env.buildTag || "";
+  const verFull = "v" + ver + (tag ? " (" + tag + ")" : ""); // BUG-H：窗口标题/侧栏/关于页/日志统一版本口径
+  $("#sideVer") && ($("#sideVer").textContent = verFull);
+  document.title = "ClawDaddy " + verFull + " — 多产品线额度管家";
+  await refreshAccounts();
+  await refreshSettings();
+  pullLogs();
+  setInterval(pullLogs, 2000);
+  setInterval(refreshSettings, 30000);
+})();
+</script>
+</body>
+</html>
